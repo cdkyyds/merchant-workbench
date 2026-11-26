@@ -1,0 +1,37 @@
+export default {
+  id: 'dy-violations',
+  group: '抖店',
+  title: '违规管理',
+  source: 'zzb',
+  ready: true,
+  panel: 'dy-violations',
+  tool: 'query_dy_violation_records',
+  needsShop: false,
+  write: false,
+  fields: [
+    {
+      key: 'objectType',
+      label: '处罚对象',
+      type: 'select',
+      options: ['商品', '订单', '店铺', '渠道商品', '售后单'],
+    },
+    {
+      key: 'violationType',
+      label: '违规类型',
+      type: 'select',
+      options: ['预警', '处罚'],
+    },
+    {
+      key: 'level',
+      label: '违规等级',
+      type: 'select',
+      options: ['轻微', '一般', '严重'],
+    },
+    { key: 'reason', label: '违规原因', placeholder: '与列表文案一致' },
+    { key: 'ticketIds', label: '罚单编号', placeholder: '多个用逗号或换行分隔' },
+    { key: 'objectIds', label: '对象编号', placeholder: '多个用逗号或换行分隔' },
+    { key: 'timeStart', label: '违规开始', placeholder: 'YYYY-MM-DD' },
+    { key: 'timeEnd', label: '违规结束', placeholder: 'YYYY-MM-DD' },
+  ],
+  note: '查询和商品操作都走对应调用。下架、放入回收站、彻底删除先由调用返回确认，再提交。',
+}

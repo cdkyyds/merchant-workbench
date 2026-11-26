@@ -1,0 +1,94 @@
+{
+  "name": "super-workbench",
+  "private": true,
+  "version": "0.1.5",
+  "description": "超级工作台：电商运营 AI 工作台（小尊宝 MCP / 飞影），客户端版",
+  "author": "zzbtool",
+  "main": "electron/main.cjs",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "electron": "node scripts/launch-electron.cjs .",
+    "electron:server": "node scripts/launch-electron.cjs . --server-only",
+    "electron:dev": "node scripts/launch-electron.cjs . --dev",
+    "win": "vite build && node node_modules/electron-builder/cli.js --win --x64 && node scripts/clean-release.cjs",
+    "win:publish": "vite build && node node_modules/electron-builder/cli.js --win --x64 --publish always && node scripts/clean-release.cjs",
+    "tos:web": "vite build && tosutil cp ./dist tos://webtest2/workbench -r -flat",
+    "tos:app": "node scripts/publish-app.cjs"
+  },
+  "dependencies": {
+    "@ant-design/icons-vue": "^7.0.1",
+    "ant-design-vue": "4.2.6",
+    "pinia": "2",
+    "vue": "^3.5.12",
+    "vue-router": "4"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.1.4",
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8",
+    "vite": "^6.2.0"
+  },
+  "build": {
+    "appId": "com.zzbtool.superworkbench",
+    "productName": "超级工作台",
+    "icon": "electron/assets/icon.png",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**",
+      "electron/**",
+      "server/**",
+      "app-home-mode.json"
+    ],
+    "extraResources": [
+      {
+        "from": "app-home-mode.json",
+        "to": "config/app-home-mode.json"
+      },
+      {
+        "from": "electron/assets",
+        "to": "assets"
+      }
+    ],
+    "asar": true,
+    "asarUnpack": [
+      "server/**"
+    ],
+    "win": {
+      "icon": "electron/assets/icon.png",
+      "signAndEditExecutable": true,
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "super-workbench_${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "deleteAppDataOnUninstall": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "超级工作台",
+      "runAfterFinish": true
+    },
+    "publish": [
+      {
+        "provider": "generic",
+        "url": "https://webtest2.tos-cn-beijing.volces.com/workbench/"
+      }
+    ],
+    "releaseInfo": {
+      "releaseNotes": "配置、秘钥、日志改存本机固定数据目录，关闭客户端不再丢失；日志保留 30 天自动清理；模型配置失效时提示重新配置。"
+    }
+  }
+}

@@ -1,0 +1,37 @@
+export default {
+  id: 'dy-orders',
+  group: '抖店',
+  title: '售中管理',
+  source: 'zzb',
+  ready: true,
+  panel: 'dy-orders',
+  tool: 'query_dy_on_sale_orders',
+  needsShop: false,
+  write: false,
+  fields: [
+    {
+      key: 'orderStatus',
+      label: '订单状态',
+      type: 'select',
+      options: ['待发货', '待支付', '已发货', '已完成', '已关闭', '全部'],
+    },
+    {
+      key: 'expectShipTime',
+      label: '承诺发货',
+      type: 'select',
+      options: ['超时未发货及揽收', '24h内需发货及揽收', '48h内需发货及揽收', '今日需发货及揽收', '三天内需发货及揽收'],
+    },
+    {
+      key: 'packageException',
+      label: '包裹异常',
+      type: 'select',
+      options: ['即将揽收超时', '揽收超时', '揽收严重超时', '即将发运超时', '发运超时', '发运严重超时', '即将中转超时', '中转超时', '配送超长', '派签超时', '疑似遗失', '拦截返件'],
+    },
+    { key: 'orderTimeStart', label: '下单开始', placeholder: 'YYYY-MM-DD' },
+    { key: 'orderTimeEnd', label: '下单结束', placeholder: 'YYYY-MM-DD' },
+    { key: 'orderIds', label: '订单编号', placeholder: '多个用逗号或换行分隔' },
+    { key: 'productIds', label: '商品ID', placeholder: '多个用逗号或换行分隔' },
+    { key: 'waybillIds', label: '运单编号', placeholder: '多个用逗号或换行分隔' },
+  ],
+  note: '查询这家店的售中订单。筛选项跟售中管理页。',
+}

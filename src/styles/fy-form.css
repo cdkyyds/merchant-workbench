@@ -1,0 +1,330 @@
+/* 从 fy_tool_app 表单组件原样搬来的尺寸和颜色 */
+
+.zzb_form_tab_change {
+  box-sizing: border-box;
+  display: flex;
+  gap: 8px;
+  width: 320px;
+  height: 48px;
+  margin: 0 0 16px;
+  padding: 4px;
+  border-radius: 12px;
+  background: #f5f5fd;
+}
+
+.zzb_form_tab_change button {
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #9b9eb0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 19.6px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.zzb_form_tab_change button.active {
+  background: #fff;
+  color: #252642;
+}
+
+.zzb_form_tab_change button:disabled {
+  cursor: not-allowed;
+  color: #c4c6d4;
+  opacity: 0.6;
+}
+
+.zzb_form_radio_btns {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 320px;
+  margin-bottom: 16px;
+}
+
+.zzb_form_radio_btns_label_row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.zzb_form_radio_btns_required {
+  font-size: 14px;
+  line-height: 19.6px;
+  color: #ff4d4f;
+}
+
+.zzb_form_radio_btns_label {
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 19.6px;
+  color: #252642;
+}
+
+.zzb_form_radio_btns_grid {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+
+.zzb_form_radio_btns_item {
+  width: 100%;
+  box-sizing: border-box;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid #e5e6eb;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 19.6px;
+  color: #252642;
+  text-align: center;
+  background: #fff;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.zzb_form_radio_btns_item_active {
+  border-color: #8871e5;
+  color: #8871e5;
+  background: #f5f3ff;
+}
+
+.zzb_form_radio_btns_item:disabled {
+  cursor: not-allowed;
+  border-color: #e5e6eb;
+  color: #bfbfbf;
+  background: #f5f5f5;
+}
+
+.zzb_form_input,
+.zzb_form_textarea_group {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 320px;
+  margin-bottom: 12px;
+}
+
+.zzb_form_input_label_row,
+.zzb_form_textarea_group_label {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 19.6px;
+  color: #252642;
+}
+
+.zzb_form_input_required,
+.zzb_form_textarea_group_required {
+  color: #f53f3f;
+}
+
+.zzb_form_input_field {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  height: 40px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #e5e6eb;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 19.6px;
+  color: #252642;
+  background: #fff;
+  outline: none;
+}
+
+.zzb_form_input_field::placeholder,
+.zzb_form_textarea_group_field::placeholder {
+  color: #cacbd4;
+}
+
+.zzb_form_textarea_group_box {
+  box-sizing: border-box;
+  display: flex;
+  width: 100%;
+  height: 158px;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #e5e6eb;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.zzb_form_textarea_group_field {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 8px 12px;
+  border: 0;
+  resize: none;
+  font-size: 14px;
+  line-height: 19.6px;
+  color: #252642;
+  background: transparent;
+  outline: none;
+}
+
+.zzb_form_upload_media_area {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 320px;
+  margin-bottom: 16px;
+}
+
+.zzb_form_upload_media_area_hidden_input { display: none; }
+
+.zzb_form_upload_media_area_label {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 19.6px;
+  color: #252642;
+}
+
+.zzb_form_upload_media_area_required { color: #ff4d4f; }
+
+.zzb_form_upload_media_area_empty,
+.zzb_form_upload_media_area_panel {
+  box-sizing: border-box;
+  width: 100%;
+  border: none;
+  outline: 1px dashed #d9dce3;
+  outline-offset: -1px;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.zzb_form_upload_media_area_empty {
+  min-height: 158px;
+  height: 158px;
+  padding: 20px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.zzb_form_upload_media_area_empty_drag {
+  outline-color: #8871e5;
+  background: rgba(136, 113, 229, 0.04);
+}
+
+.zzb_form_upload_media_area_empty_action {
+  margin: 0;
+  font-size: 14px;
+  line-height: 19.6px;
+  color: #252642;
+}
+
+.zzb_form_upload_media_area_empty_hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16.8px;
+  color: #86909c;
+  text-align: center;
+}
+
+.zzb_form_upload_media_area_panel {
+  padding: 8px;
+}
+
+.zzb_form_upload_media_area_grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.zzb_form_upload_media_area_cell {
+  position: relative;
+  width: 90px;
+  height: 90px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #f5f5f5;
+}
+
+.zzb_form_upload_media_area_cell img,
+.zzb_form_upload_media_area_cell video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.zzb_form_upload_media_area_del {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 8px;
+  background: #000;
+  color: #fff;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.zzb_form_upload_media_area_add {
+  box-sizing: border-box;
+  width: 90px;
+  height: 90px;
+  border: 1px solid #e8eaed;
+  border-radius: 8px;
+  background: #fff;
+  color: #8871e5;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.zzb_form_submit {
+  width: 320px;
+}
+
+.zzb_form_submit_btn {
+  width: 100%;
+  height: 40px;
+  border: 0;
+  border-radius: 8px;
+  background: #262a42;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 19.6px;
+  cursor: pointer;
+}
+
+.zzb_form_submit_btn:disabled {
+  background: #dcdde3;
+  cursor: not-allowed;
+}
+
+.zzb_form_submit_notice {
+  margin: 8px 0 0;
+  color: #999baa;
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 18px;
+  text-align: center;
+}
