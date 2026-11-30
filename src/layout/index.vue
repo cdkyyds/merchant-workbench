@@ -5,6 +5,7 @@ import FeatureMenu from '@/components/menu/FeatureMenu.vue'
 import AiAssistant from '@/components/ai/AiAssistant.vue'
 import { zzbUsesLocal } from '@/api/zzb.js'
 import { useCapabilities } from '@/store/capabilities.js'
+import { connectLocation, pageTitle } from '@/navigation/chrome.js'
 import { useConnectionStore } from '@/store/connection.js'
 
 const route = useRoute()
@@ -22,6 +23,11 @@ const themeClass = computed(() => {
   return 'theme-zzb'
 })
 const checkingUpdate = ref(false)
+const zzbStatus = computed(() => {
+  const local = zzbUsesLocal()
+  if (connection.zzbOnline) return local ? '本地至尊宝已连接' : '至尊宝已连接'
+  return local ? '本地至尊宝未连接' : '至尊宝未连接'
+})
 
 async function checkUpdate() {
   if (checkingUpdate.value) return
@@ -39,13 +45,8 @@ watch(() => connection.sessionReady, (ready) => {
   if (!ready || !route.meta.requires) return
   if (capabilities.isUnlocked(route.meta.requires)) return
   const requires = route.meta.requires
-  router.replace({
-    path: '/connect',
-    query: {
-      provider: requires === 'fy' ? 'fy' : requires === 'xf' ? 'xf' : 'zzb',
-      redirect: route.fullPath,
-    },
-  })
+  const provider = requires === 'fy' ? 'fy' : requires === 'xf' ? 'xf' : 'zzb'
+  router.replace(connectLocation(provider, route, { need: true, from: pageTitle(route) }))
 })
 
 onMounted(() => {
@@ -60,15 +61,22 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="shell" :class="themeClass">
+    <a class="skip" href="#main">跳到内容</a>
     <header class="topbar">
       <div class="brand">
-        <span class="logo" aria-hidden="true" />
+        <span class="mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="16" height="16">
+            <rect x="3" y="5" width="18" height="3.5" rx="1.4" fill="#fff" />
+            <rect x="6.2" y="8.6" width="2.2" height="9" rx="1" fill="#fff" />
+            <rect x="15.6" y="8.6" width="2.2" height="9" rx="1" fill="#fff" />
+          </svg>
+        </span>
         <h1>超级工作台</h1>
       </div>
       <div class="top-actions">
         <p class="pill" :class="connection.zzbOnline ? 'on' : 'off'">
           <span class="dot" aria-hidden="true" />
-          {{ connection.zzbOnline ? (zzbUsesLocal() ? '本地小尊宝已连接' : '小尊宝已连接') : (zzbUsesLocal() ? '本地小尊宝未连接' : '小尊宝未连接') }}
+          {{ zzbStatus }}
         </p>
         <button type="button" class="text-btn" @click="connection.pullSessions">重新检测</button>
         <button type="button" class="text-btn" :disabled="checkingUpdate" @click="checkUpdate">
@@ -78,8 +86,12 @@ onBeforeUnmount(() => {
     </header>
     <div class="workspace">
       <FeatureMenu />
-      <router-view v-if="pageReady" />
-      <p v-else class="opening">正在连接本机客户端</p>
+      <div class="main">
+        <div id="main" class="main-body" tabindex="-1">
+          <router-view v-if="pageReady" />
+          <p v-else class="opening">正在连接本机客户端</p>
+        </div>
+      </div>
     </div>
     <AiAssistant />
   </div>

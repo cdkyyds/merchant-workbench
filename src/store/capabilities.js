@@ -5,19 +5,19 @@ import { useConnectionStore } from '@/store/connection.js'
 
 export const CAPABILITY_META = {
   zzb: {
-    label: '小尊宝 MCP',
+    label: '至尊宝 skill',
     provider: 'zzb',
     pages: '拼多多 / 抖店 / 千川',
     description: '一个设备 Token 同时解锁拼多多、抖店和千川页面。',
   },
   fy: {
-    label: '飞影 ApiKey',
+    label: '飞影 skill',
     provider: 'fy',
     pages: '飞影 5 个页面',
     description: '接入 ApiKey 后解锁爆款首图、商品套图、详情图、自由创作、爆款复刻。',
   },
   xf: {
-    label: '晓风授权',
+    label: '晓风 skill',
     provider: 'xf',
     pages: '晓风上货页面',
     description: '授权抖店后解锁晓风上货、批量修改、竞品复刻和店铺页面。',

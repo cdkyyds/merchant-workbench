@@ -67,10 +67,7 @@ export function useFeatureRun(getFeature) {
     busy.value = true
     try {
       if (feature.value.source === 'fy') {
-        if (!(await connection.ensureFyToken())) {
-          reportError('请先打开并登录飞影，工作台会自动读取 ApiKey。')
-          return
-        }
+        if (!(await connection.ensureFyToken())) return
         statusText.value = '正在创建任务'
         const created = await createAndPoll(feature.value, payload(), connection.fyToken.trim(), (text) => {
           statusText.value = text
@@ -80,21 +77,15 @@ export function useFeatureRun(getFeature) {
         statusText.value = created.ok ? '完成' : ''
         return
       }
-      if (!connection.zzbOnline) {
-        reportError('小尊宝没有开。请先打开并登录小尊宝，再回到这里重试。')
-        return
-      }
-      if (!(await connection.ensureZzbToken())) {
-        reportError('请先打开并登录小尊宝，工作台会自动读取会员 Token。')
-        return
-      }
+      if (!(await connection.ensureZzbToken())) return
       const args = payload()
       if (feature.value.write) args.confirmed = true
       statusText.value = '正在调用小尊宝'
       const data = await callZzbTool(feature.value.tool, args, connection.zzbToken.trim())
       if (data.code === 'ZZB_OFFLINE' || data.code === 'NOT_LOGGED_IN' || data.code === 'RENDERER_NOT_READY') {
         connection.zzbOnline = false
-        reportError('小尊宝没有开，或主窗口还没就绪。请打开并登录小尊宝。')
+        connection.openConnect('zzb', { why: '至尊宝没有连上，或主窗口还没就绪' })
+        return
       } else if (data.code === 'NOT_READY') {
         reportError('这个功能已放进工作台，客户端页面逻辑还没接上。更新小尊宝后再用。')
       } else if (data.ok === false) {
@@ -115,10 +106,7 @@ export function useFeatureRun(getFeature) {
       reportError('请先填写商品图链接', ['imgUrl'])
       return
     }
-    if (!(await connection.ensureFyToken())) {
-      reportError('请先打开并登录飞影，工作台会自动读取 ApiKey。')
-      return
-    }
+    if (!(await connection.ensureFyToken())) return
     busy.value = true
     errorText.value = ''
     try {

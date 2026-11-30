@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { fyTokenWorks, pullFySession, readFyToken, saveFyToken } from '@/api/fy.js'
+import { pageTitleFromHash } from '@/navigation/chrome.js'
 import { callZzbTool, noteZzbRelayAvailable, openZzbApp, parseZzbRelayInput, pullZzbLocal, pullZzbSession, readZzbRelay, readZzbToken, saveZzbRelay, saveZzbToken, zzbHealth, zzbRelayReady, zzbUsesLocal, zzbUsesServerRelay } from '@/api/zzb.js'
 
 export const useConnectionStore = defineStore('connection', () => {
@@ -48,7 +49,7 @@ export const useConnectionStore = defineStore('connection', () => {
     zzbOnline.value = health.online
   }
 
-  // 自动重连：小尊宝比工作台晚启动、或中途重启时，不用手工点「重新检测」
+  // 自动重连：至尊宝比工作台晚启动、或中途重启时，不用手工点「重新检测」
   let connectWatch = 0
   let connectWatchBound = false
 
@@ -115,14 +116,14 @@ export const useConnectionStore = defineStore('connection', () => {
     if (!health.online) {
       zzbOnline.value = false
       zzbReady.value = false
-      zzbMessage.value = '本地小尊宝没开。请在当前分支启动客户端并登录。'
+      zzbMessage.value = '本地至尊宝没开。请在当前分支启动客户端并登录。'
       return
     }
     const status = await callZzbTool('get_app_status', {}, '')
     const loggedIn = status?.ok === true && Boolean(status.data?.loggedIn)
     zzbOnline.value = loggedIn
     zzbReady.value = loggedIn
-    zzbMessage.value = loggedIn ? '' : (status?.message || '本地小尊宝已开，但还没登录。')
+    zzbMessage.value = loggedIn ? '' : (status?.message || '本地至尊宝已开，但还没登录。')
   }
 
   async function applyZzbLocal(local, openWhenNeeded) {
@@ -141,12 +142,12 @@ export const useConnectionStore = defineStore('connection', () => {
       if (!local.loggedIn && openWhenNeeded) {
         const opened = await openZzbApp()
         zzbMessage.value = opened.ok
-          ? '已打开小尊宝。请在窗口里登录，登录后会自动接上。'
-          : (opened.message || '请打开小尊宝并登录。')
+          ? '已打开至尊宝。请在窗口里登录，登录后会自动接上。'
+          : (opened.message || '请打开至尊宝并登录。')
         startLoginWatch()
         return
       }
-      zzbMessage.value = local.message || '小尊宝已登录，但远程没连上。请确认「允许远程 AI 调用」开着。'
+      zzbMessage.value = local.message || '至尊宝已登录，但远程没连上。请确认「允许远程 AI 调用」开着。'
       if (!local.loggedIn) startLoginWatch()
       return
     }
@@ -155,7 +156,7 @@ export const useConnectionStore = defineStore('connection', () => {
     if (relay.configured) {
       zzbOnline.value = relay.online
       zzbReady.value = relay.ready
-      zzbMessage.value = relay.ready ? '' : (relay.message || '小尊宝远程没连上。请确认客户端已登录，并且「允许远程 AI 调用」开着。')
+      zzbMessage.value = relay.ready ? '' : (relay.message || '至尊宝远程没连上。请确认客户端已登录，并且「允许远程 AI 调用」开着。')
       return
     }
     zzbMessage.value = ''
@@ -164,8 +165,8 @@ export const useConnectionStore = defineStore('connection', () => {
       zzbReady.value = false
       const opened = openWhenNeeded ? await openZzbApp() : { ok: false }
       zzbMessage.value = opened.ok
-        ? '已打开小尊宝。请在窗口里登录，登录后会自动接上。'
-        : (local.message || '请先打开并登录小尊宝。')
+        ? '已打开至尊宝。请在窗口里登录，登录后会自动接上。'
+        : (local.message || '请先打开并登录至尊宝。')
       if (opened.ok) startLoginWatch()
       return
     }
@@ -205,28 +206,33 @@ export const useConnectionStore = defineStore('connection', () => {
 
   async function openZzbLogin() {
     if (zzbUsesLocal()) {
-      zzbMessage.value = '本地测试请自己启动当前分支的小尊宝，不要打开安装版。'
+      zzbMessage.value = '本地测试请自己启动当前分支的至尊宝，不要打开安装版。'
       return zzbMessage.value
     }
     const opened = await openZzbApp()
     zzbMessage.value = opened.ok
-      ? '已打开小尊宝。请在窗口里登录，登录后会自动接上。'
-      : (opened.message || '请打开小尊宝并登录。')
+      ? '已打开至尊宝。请在窗口里登录，登录后会自动接上。'
+      : (opened.message || '请打开至尊宝并登录。')
     if (opened.ok) startLoginWatch()
     return opened.ok ? '' : zzbMessage.value
   }
 
-  function openConnect(provider) {
+  function openConnect(provider, extra = {}) {
     const current = (location.hash || '#').replace(/^#/, '') || '/'
     const path = current.split('?')[0]
-    if (path === '/connect' && new URLSearchParams(current.split('?')[1] || '').get('provider') === provider) return
-    const redirect = path === '/connect' ? '' : `&redirect=${encodeURIComponent(current)}`
-    location.hash = `#/connect?provider=${provider}${redirect}`
+    const search = new URLSearchParams(current.split('?')[1] || '')
+    if (path === '/connect' && search.get('provider') === provider && search.get('need') === '1') return
+    const query = new URLSearchParams({ provider, need: '1' })
+    if (path !== '/connect') query.set('redirect', current)
+    const from = extra.from || pageTitleFromHash(current)
+    if (from) query.set('from', from)
+    if (extra.why) query.set('why', extra.why)
+    location.hash = `#/connect?${query.toString()}`
   }
 
   async function ensureFyToken() {
     if (!fyOnline.value) await pullSessions()
-    if (!fyOnline.value) openConnect('fy')
+    if (!fyOnline.value) openConnect('fy', { why: '飞影还没有可用的 ApiKey' })
     return fyOnline.value ? fyToken.value.trim() : ''
   }
 
@@ -242,7 +248,7 @@ export const useConnectionStore = defineStore('connection', () => {
 
   async function ensureZzbToken() {
     if (!zzbOnline.value || !zzbReady.value) await pullSessions()
-    if (!zzbOnline.value || !zzbReady.value) openConnect('zzb')
+    if (!zzbOnline.value || !zzbReady.value) openConnect('zzb', { why: zzbMessage.value || '至尊宝还没连上' })
     if (!zzbOnline.value || !zzbReady.value) return ''
     if (zzbUsesLocal()) return 'local'
     if (zzbUsesServerRelay()) return 'server'
@@ -265,6 +271,7 @@ export const useConnectionStore = defineStore('connection', () => {
     zzbExePath,
     zzbMcpUrl,
     openZzbLogin,
+    openConnect,
     ensureFyToken,
     ensureZzbToken,
     startConnectionWatch,

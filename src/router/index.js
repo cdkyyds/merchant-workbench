@@ -3,6 +3,7 @@ import Layout from '@/layout/index.vue'
 import { featureRoutes } from './routes.js'
 import { useConnectionStore } from '@/store/connection.js'
 import { useCapabilities } from '@/store/capabilities.js'
+import { connectLocation, pageTitle } from '@/navigation/chrome.js'
 
 const router = createRouter({
   history: createWebHashHistory(),
@@ -16,17 +17,6 @@ const router = createRouter({
   ],
 })
 
-function connectLocation(to) {
-  const requires = to.meta?.requires
-  return {
-    path: '/connect',
-    query: {
-      provider: requires === 'fy' ? 'fy' : requires === 'xf' ? 'xf' : 'zzb',
-      redirect: to.fullPath,
-    },
-  }
-}
-
 router.beforeEach((to) => {
   const requires = to.meta?.requires
   if (!requires) return true
@@ -35,7 +25,8 @@ router.beforeEach((to) => {
   if (!connection.sessionReady) return true
   const capabilities = useCapabilities()
   if (capabilities.isUnlocked(requires)) return true
-  return connectLocation(to)
+  const provider = requires === 'fy' ? 'fy' : requires === 'xf' ? 'xf' : 'zzb'
+  return connectLocation(provider, to, { need: true, from: pageTitle(to) })
 })
 
 router.onError((error) => {

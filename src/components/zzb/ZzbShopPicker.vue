@@ -5,6 +5,7 @@ import { computed, ref, watch } from 'vue'
 import { message } from 'ant-design-vue'
 import { callZzbTool } from '@/api/zzb.js'
 import { useConnectionStore } from '@/store/connection.js'
+import { rememberShops } from '@/store/pageShop.js'
 
 const props = defineProps({
   // 已选店铺 ID 列表（v-model）
@@ -108,6 +109,7 @@ function commit(next, fromUser = true) {
   if (fromUser) touched.value = true
   persist(unique)
   emit('update:modelValue', unique)
+  rememberShops(shops.value)
   if (changed && fromUser) emit('change', unique)
 }
 
@@ -138,6 +140,7 @@ async function load(refreshLogin = false) {
     const data = await callZzbTool('list_pdd_shops_detail', refreshLogin ? { refreshLogin: true } : {}, token)
     if (data?.ok === false) throw new Error(data.message || '读取店铺失败')
     shops.value = Array.isArray(data.data?.rows) ? data.data.rows : []
+    rememberShops(shops.value)
     restoreSelection()
     emit('ready', selected.value)
   } catch (error) {

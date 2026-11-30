@@ -51,12 +51,22 @@ function toolsOfPddPage(page) {
 
 const pddToolMap = new Map(pddPages.map((page) => [page.id, toolsOfPddPage(page)]))
 
+const SHOP_LIST_TOOL = {
+  pdd: 'list_pdd_shops_detail',
+  dy: 'list_dy_shops',
+  qc: 'list_qc_shop_login_status',
+}
+
+function withShopList(platform, names) {
+  const extra = SHOP_LIST_TOOL[platform]
+  if (!extra || names.includes(extra)) return names
+  return [...names, extra]
+}
+
 export function toolsForPage(platform, feature) {
-  if (platform === 'pdd') {
-    return pddToolMap.get(feature) || PLATFORM_FALLBACK.pdd
-  }
-  if (platform === 'dy') return dyTools[feature] || PLATFORM_FALLBACK.dy
-  if (platform === 'qc') return qcTools[feature] || PLATFORM_FALLBACK.qc
+  if (platform === 'pdd') return withShopList(platform, pddToolMap.get(feature) || PLATFORM_FALLBACK.pdd)
+  if (platform === 'dy') return withShopList(platform, dyTools[feature] || PLATFORM_FALLBACK.dy)
+  if (platform === 'qc') return withShopList(platform, qcTools[feature] || PLATFORM_FALLBACK.qc)
   if (platform === 'member') return memberTools[feature] || PLATFORM_FALLBACK.member
   return []
 }

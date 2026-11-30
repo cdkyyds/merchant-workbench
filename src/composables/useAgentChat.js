@@ -3,6 +3,7 @@ import { aiConfig, requestAiChat } from '@/store/ai.js'
 import { createLog, updateLog } from '@/store/operationLogs.js'
 import { buildTitle, countsOf, metaForTool, normalizeRows, statusOf } from '@/utils/operationMeta.js'
 import { createXfAuthLink, saveXfShop, waitXfAuth } from '@/api/xf.js'
+import { shopById } from '@/store/pageShop.js'
 
 const CONFIRM_MAP = {
   preview_pdd_goods_sale: 'confirm_pdd_goods_sale',
@@ -57,7 +58,8 @@ const USER_INPUT_TOOL = {
 }
 
 const PAGE_KEYS = ['hasMore', 'has_more', 'page', 'pageNo', 'page_no', 'total', 'nextPage', 'next_page']
-const MAX_PAGES = 5
+const MAX_PAGES = 20
+const MAX_STEPS = 12
 const MAX_ROWS = 500
 const localConfirms = new Map()
 
@@ -182,8 +184,8 @@ export function useAgentChat() {
         actionType: meta?.action || 'query',
         title: 'AI 操作',
         status: 'running',
-        shopName: activeContext.shopName || '',
-        shopId: activeContext.shopId || '',
+        shopName: '',
+        shopId: '',
       })
     }
     return activeLogId
@@ -305,6 +307,7 @@ export function useAgentChat() {
   }
 
   function renderResult(name, args, data) {
+    if (data?.silent) return
     const meta = activeMeta || metaForTool(name, activeContext)
     if (data?.confirmToken) {
       result.value = { kind: 'preview', tool: name, token: data.confirmToken, rows: data.rows || [], action: args.action }
@@ -468,7 +471,8 @@ export function useAgentChat() {
     }
     const total = Number(latest.total ?? data.total)
     const capped = pages >= MAX_PAGES || merged.length >= MAX_ROWS
-    const pageNote = capped && wantsMore(latest, merged.length) ? `已取前 ${merged.length} 条，后面还有` : ''
+    const totalText = Number.isFinite(total) ? `${total} 条` : '更多'
+    const pageNote = capped && wantsMore(latest, merged.length) ? `一共 ${totalText}，这次取出 ${merged.length} 条。需要的话可以继续取后面的。` : ''
     const out = { ...withRows(latest, data, merged), total: Number.isFinite(total) ? total : merged.length }
     if (pageNote) out.pageNote = pageNote
     return out
@@ -537,7 +541,7 @@ export function useAgentChat() {
     return '正在处理'
   }
 
-  async function send(text, { tools, system, shopId, images = [], executors = {}, context = {} }) {
+  async function send(text, { tools, system, images = [], executors = {}, context = {}, allowXfAuth = false }) {
     if (!text || busy.value || pendingQuestion.value) return
     messages.value.push({ role: 'user', content: text })
     busy.value = true
@@ -557,15 +561,16 @@ export function useAgentChat() {
       const apiMessages = [{ role: 'system', content: system }, ...history]
       const pageTools = tools.filter((tool) => tool?.name && tool.name !== USER_INPUT_TOOL.name && tool.name !== XF_AUTH_TOOL.name)
       const toolMap = new Map(pageTools.map((tool) => [tool.name, tool]))
-      const openAiTools = [...pageTools, USER_INPUT_TOOL, XF_AUTH_TOOL].map((tool) => ({
+      const openAiTools = [...pageTools, USER_INPUT_TOOL, ...(allowXfAuth ? [XF_AUTH_TOOL] : [])].map((tool) => ({
         type: 'function',
         function: {
           name: tool.name,
-          description: String(tool.description || '').slice(0, 1000),
+          description: String(tool.description || ''),
           parameters: tool.inputSchema || { type: 'object', properties: {} },
         },
       }))
-      for (let step = 0; step < 6; step += 1) {
+      let hitStepLimit = false
+      for (let step = 0; step < MAX_STEPS; step += 1) {
         const reply = await llm(apiMessages, openAiTools)
         if (myEpoch !== sessionEpoch) return
         const replyMessage = reply.choices?.[0]?.message
@@ -647,7 +652,9 @@ export function useAgentChat() {
               continue
             }
             const schema = toolMap.get(name)?.inputSchema
-            if (schema?.properties?.shopId && args.shopId === undefined && shopId) args.shopId = shopId
+            const usedId = String(args.shopId || (Array.isArray(args.shopIds) ? args.shopIds[0] : '') || '')
+            const used = shopById(usedId)
+            if (usedId) updateActive({ shopId: usedId, shopName: used?.shopName || '' })
             injectImages(args, schema, images)
             const data = await callToolPaged(
               name,
@@ -669,6 +676,13 @@ export function useAgentChat() {
             apiMessages.push({ role: 'tool', tool_call_id: call.id, content: JSON.stringify({ ok: false, message: error.message }) })
           }
         }
+        if (step === MAX_STEPS - 1) hitStepLimit = true
+      }
+      if (hitStepLimit && myEpoch === sessionEpoch) {
+        messages.value.push({
+          role: 'assistant',
+          content: '这一轮能连续调用的次数已经用完。上面是已经查到的部分，其余店铺还没继续。可以说从哪一家接着查。',
+        })
       }
     } finally {
       if (myEpoch === sessionEpoch) busy.value = false

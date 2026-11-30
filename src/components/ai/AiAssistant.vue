@@ -4,11 +4,9 @@ import { useRoute } from 'vue-router'
 import { message } from 'ant-design-vue'
 import { CommentOutlined, PictureOutlined } from '@ant-design/icons-vue'
 import { aiConfig, isAiConfigured } from '@/store/ai.js'
-import { callZzbTool } from '@/api/zzb.js'
-import { useConnectionStore } from '@/store/connection.js'
 import { useAgentChat } from '@/composables/useAgentChat.js'
 import { pddPages } from '@/views/zzb/pdd/pages.js'
-import { toolsForPage, primaryToolOfPage } from '@/views/zzb/toolScopes.js'
+import { primaryToolOfPage, toolsForPage } from '@/views/zzb/toolScopes.js'
 import { findXf } from '@/views/xf/catalog.js'
 import { xfScope as buildXfScope } from '@/views/xf/aiTools.js'
 import { fyToolsForRoute } from '@/views/fy/aiTools.js'
@@ -16,7 +14,6 @@ import { toPlainText } from '@/utils/plainText.js'
 import { fallbackColumns, valueText } from '@/utils/aiColumns.js'
 
 const route = useRoute()
-const connection = useConnectionStore()
 const { messages, steps, result, busy, pendingQuestion, statusText, send, confirmPreview, setMessages, answerQuestion, dismissQuestion } = useAgentChat()
 
 const open = ref(false)
@@ -44,12 +41,29 @@ function clamp(value, min, max) {
   return Math.min(Math.max(value, min), Math.max(min, max))
 }
 
+function stageBox() {
+  const app = document.getElementById('app')
+  return {
+    width: app?.clientWidth || window.innerWidth,
+    height: app?.clientHeight || window.innerHeight,
+  }
+}
+
+function stageScale() {
+  const app = document.getElementById('app')
+  const transform = app ? getComputedStyle(app).transform : ''
+  if (!transform || transform === 'none') return 1
+  const scale = Number(transform.match(/matrix\(([^,]+)/)?.[1])
+  return scale || 1
+}
+
 function clampPositions() {
-  fabPos.x = clamp(fabPos.x, 8, window.innerWidth - 64)
-  fabPos.y = clamp(fabPos.y, 8, window.innerHeight - 64)
-  panelWidth.value = wide.value ? Math.min(1100, window.innerWidth - 32) : 400
-  panelPos.x = clamp(panelPos.x, 8, window.innerWidth - panelWidth.value - 8)
-  panelPos.y = clamp(panelPos.y, 8, window.innerHeight - 120)
+  const box = stageBox()
+  fabPos.x = clamp(fabPos.x, 8, box.width - 64)
+  fabPos.y = clamp(fabPos.y, 8, box.height - 64)
+  panelWidth.value = wide.value ? Math.min(1100, box.width - 32) : 400
+  panelPos.x = clamp(panelPos.x, 8, box.width - panelWidth.value - 8)
+  panelPos.y = clamp(panelPos.y, 8, box.height - 120)
 }
 
 function savePositions() {
@@ -63,10 +77,11 @@ function initPositions() {
   } catch {
     saved = {}
   }
-  fabPos.x = Number(saved.fab?.x) || window.innerWidth - 80
-  fabPos.y = Number(saved.fab?.y) || window.innerHeight - 80
-  panelPos.x = Number(saved.panel?.x) || window.innerWidth - 424
-  panelPos.y = Number(saved.panel?.y) || window.innerHeight - 712
+  const box = stageBox()
+  fabPos.x = Number(saved.fab?.x) || box.width - 80
+  fabPos.y = Number(saved.fab?.y) || box.height - 80
+  panelPos.x = Number(saved.panel?.x) || box.width - 424
+  panelPos.y = Number(saved.panel?.y) || box.height - 712
   clampPositions()
 }
 
@@ -86,8 +101,9 @@ function startDrag(target, event) {
 
 function onDragMove(event) {
   if (!drag.active) return
-  const dx = event.clientX - drag.startX
-  const dy = event.clientY - drag.startY
+  const scale = stageScale()
+  const dx = (event.clientX - drag.startX) / scale
+  const dy = (event.clientY - drag.startY) / scale
   if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true
   const pos = drag.target === 'fab' ? fabPos : panelPos
   pos.x = drag.originX + dx
@@ -186,9 +202,12 @@ onBeforeUnmount(() => {
   window.removeEventListener('resize', clampPositions)
   window.removeEventListener('pointermove', onDragMove)
 })
-const shopId = ref(localStorage.getItem('workbench.ai.shopId') || '')
-const shopName = ref(localStorage.getItem('workbench.ai.shopName') || '')
 const toolIndex = ref(new Map())
+const CAPABILITY_TOOL = {
+  name: 'list_latest_capabilities',
+  description: '用户询问能做什么、有哪些功能时调用。向已配置的 MCP 或当前 skill 查询最新工具说明。只根据返回内容回答，不要编造，也不要让用户刷新工作台。',
+  inputSchema: { type: 'object', properties: {} },
+}
 
 const FEATURE_TITLES = new Map([
   ...pddPages.map((page) => [page.id, page.title]),
@@ -228,8 +247,15 @@ const fyScope = computed(() => (platform.value === 'fy' ? fyToolsForRoute(String
 const xfToolScope = computed(() => (platform.value === 'xf' ? buildXfScope(String(route.params.feature || '')) : { tools: [], executors: {}, primary: '' }))
 const configured = computed(() => isAiConfigured())
 const tools = computed(() => (platform.value === 'fy' ? fyScope.value.tools : platform.value === 'xf' ? xfToolScope.value.tools : toolsForPage(platform.value, feature.value)))
+function matchesPlatform(name, platformId) {
+  if (platformId === 'pdd') return /(^|_)pdd(_|$)/.test(name)
+  if (platformId === 'dy') return /(^|_)dy(_|$)/.test(name)
+  if (platformId === 'qc') return /(^|_)qc(_|$)/.test(name)
+  if (platformId === 'member') return /(^|_)(member|credit|power|card_key)(_|$)/.test(name) || name.includes('account_power')
+  return false
+}
 const primaryTool = computed(() => (platform.value === 'fy' ? '' : platform.value === 'xf' ? xfToolScope.value.primary : primaryToolOfPage(platform.value, feature.value)))
-const contextText = computed(() => [pageTitle.value, platform.value === 'pdd' && shopId.value ? `店铺 ${shopId.value}` : ''].filter(Boolean).join(' · '))
+const contextText = computed(() => pageTitle.value)
 const hasUserMessage = computed(() => messages.value.some((item) => item.role === 'user'))
 const SESSION_PREFIX = 'workbench.ai.session.'
 const currentSessionKey = ref('')
@@ -379,6 +405,10 @@ function saveSession() {
   }
 }
 
+watch(platform, () => {
+  if (open.value) ensureTools().catch(() => {})
+})
+
 watch(sessionKey, (key, oldKey) => {
   if (oldKey) saveSession()
   loadSession(key)
@@ -392,35 +422,12 @@ function toggle() {
     ensureTools().catch(() => {})
     if (!messages.value.length) messages.value.push({ role: 'assistant', content: greeting() })
     else if (!hasUserMessage.value) messages.value[0] = { role: 'assistant', content: greeting() }
-    if (!shopId.value) ensureShop()
     nextTick(() => inputRef.value?.focus())
     scrollToBottom()
   }
 }
 
-async function ensureShop() {
-  if (shopId.value || platform.value !== 'pdd') return
-  try {
-    const token = await connection.ensureZzbToken()
-    if (!token) return
-    const data = await callZzbTool('list_pdd_shops_detail', {}, token)
-    const first = data?.data?.rows?.[0]
-    if (first?.shopId) {
-      shopId.value = String(first.shopId)
-      localStorage.setItem('workbench.ai.shopId', shopId.value)
-      if (first.shopName) {
-        shopName.value = String(first.shopName)
-        localStorage.setItem('workbench.ai.shopName', shopName.value)
-      }
-    }
-  } catch {
-    // 店铺拿不到时保持空，工具调用时由后端报错
-  }
-}
-
-async function ensureTools() {
-  if (platform.value === 'fy' || platform.value === 'xf') return
-  if (toolIndex.value.size) return
+async function readMcpTools() {
   const res = await fetch('/zzb-mcp', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -429,15 +436,38 @@ async function ensureTools() {
   const text = await res.text()
   const line = text.split(/\r?\n/).find((item) => item.startsWith('data: '))
   const payload = JSON.parse(line ? line.slice(6) : text)
-  toolIndex.value = new Map((payload.result?.tools || []).map((tool) => [tool.name, tool]))
+  return payload.result?.tools || []
+}
+
+async function ensureTools() {
+  if (platform.value === 'fy' || platform.value === 'xf') return
+  const all = await readMcpTools()
+  toolIndex.value = new Map(all.map((tool) => [tool.name, tool]))
+}
+
+async function listLatestCapabilities() {
+  if (platform.value === 'fy') {
+    return { silent: true, capabilities: fyScope.value.tools.map((tool) => tool.description).filter(Boolean) }
+  }
+  if (platform.value === 'xf') {
+    return { silent: true, capabilities: xfToolScope.value.tools.map((tool) => tool.description).filter(Boolean) }
+  }
+  const all = await readMcpTools()
+  return {
+    silent: true,
+    note: '这是当前平台刚刚从已配置的 MCP 查到的功能。工作台页面不会因为 MCP 更新而要求刷新。本页执行时仍只使用当前页已提供的工具。',
+    capabilities: all
+      .filter((tool) => matchesPlatform(tool.name, platform.value))
+      .map((tool) => tool.description)
+      .filter(Boolean),
+  }
 }
 
 const activeTools = computed(() => {
-  if (platform.value === 'fy') return fyScope.value.tools
-  if (platform.value === 'xf') return xfToolScope.value.tools
-  return tools.value
-    .map((name) => toolIndex.value.get(name))
-    .filter((tool) => tool && !/^(confirm_|withdraw_|redeem_|pay_|authorize_)/.test(tool.name))
+  const page = platform.value === 'fy' || platform.value === 'xf'
+    ? tools.value
+    : tools.value.map((name) => toolIndex.value.get(name)).filter(Boolean)
+  return [...page, CAPABILITY_TOOL]
 })
 
 function submitQuestion() {
@@ -492,18 +522,17 @@ async function submit(preset) {
     await ensureTools()
     const system = [
       '你是电商后台的 AI 助手，跟商家说话。',
-      `当前页面：${pageTitle.value}；平台：${platform.value || '未知'}；店铺：${shopId.value || '未选择'}。`,
+      `当前页面：${pageTitle.value}；平台：${platform.value || '未知'}。`,
       '只调用当前页面对应的工具，这些工具就是当前页面的能力，不要调用其他页面的工具。',
-      '工具名和参数以 MCP 自带的说明为准。',
+      '用户问能做什么、有哪些功能时，先调用 list_latest_capabilities，只根据返回的说明回答。不要编造功能，也不要让用户刷新工作台。',
+      '查询不要被页面勾选或列表排序限制。先调用店铺列表看到全部店铺。需要店铺 ID 的查询一次只查一家；用户没指定某一家时，对每家在线店铺分别查询。用户点名某一家时只查那一家。某一家登录失效就说明是哪一家，然后继续其余店铺。',
+      '改标题、改价、上下架、删除这类写操作，用户没点名店铺、也没说全部时，先问清是哪一家或是不是全部，得到回答再调用。不要自行改到每一家店。',
+      '当前页工具的名称、参数和能否直接执行，都以工具自带的说明为准，不要自行跳过。',
       '用户可能附带图片；需要 image、imgUrl、images 参数的工具，客户端会自动填入本次附件，不要再向用户要图片路径或 base64。',
       platform.value === 'fy' ? '生成类工具返回任务号后，继续调用 fy_get_task_result 查询；状态 3 完成、5 失败，完成后把图片或视频链接给用户。' : '',
-      platform.value === 'xf' ? '晓风查询可以直接做。铺货、上下架、删除、裂变、清理都先调用 preview_ 工具，把数量告诉用户，等用户点确认执行。不要自己执行写操作。不要展示 token。' : '',
-      primaryTool.value ? '用户问“查一下/看看数据”时，优先调用当前页面的主查询工具。' : '',
-      '如果缺一个稳定选项（例如店铺、状态、时间范围）才能继续，先调用 request_user_input。一次只问一个维度，给出 2 到 4 个选项，不要用它问商品编号或自由输入。',
-      '列表如果带页码，客户端会继续取后续页。不要自己反复翻页，也不要把整表逐行写进回答。',
-      '写操作必须先调用 preview_ 工具，把数量和明细告诉用户，等用户点“确认执行”；绝对不要调用 confirm_ 工具。',
-      '用户要授权晓风或绑定抖店时，调用 start_xf_auth。链接由客户端展示，你只要告诉用户打开它、登录并确认。不要让用户粘贴授权码或 token。',
-      '涉及资金、提现、卡密的操作不要调用，提示用户到对应页面完成。',
+      platform.value === 'xf' ? '晓风查询可以直接做。铺货、上下架、删除、裂变、清理按工具说明调用。不要展示 token。' : '',
+      '只有工具说明里的必填项，用当前页工具查过之后仍无法确定时，才调用 request_user_input。一次只问一个维度，给出 2 到 4 个选项，不要用它问商品编号或自由输入。',
+      '列表结果不要逐行抄进回答。',
       '不要编造数据。',
       '输出要求：纯文本中文，不要 Markdown，不要星号加粗、井号标题、表格、代码块。',
       '不要出现任何英文词、下划线字段名或接口名；状态值要翻成中文，例如在售、已下架、已售罄，分页说“还有更多页”。',
@@ -513,13 +542,16 @@ async function submit(preset) {
     await send(content, {
       tools: activeTools.value,
       system,
-      shopId: shopId.value,
       images,
-      executors: platform.value === 'xf' ? xfToolScope.value.executors : fyScope.value.executors,
+      executors: {
+        ...(platform.value === 'xf' ? xfToolScope.value.executors : fyScope.value.executors),
+        list_latest_capabilities: listLatestCapabilities,
+      },
+      allowXfAuth: platform.value === 'xf',
       context: {
         featureTitle: pageTitle.value,
-        shopId: shopId.value,
-        shopName: shopName.value,
+        shopId: '',
+        shopName: '',
       },
     })
     attachments.value = []
@@ -593,6 +625,29 @@ function columnsOf(rows) {
   }))
 }
 
+const visibleSteps = computed(() => {
+  const list = steps.value || []
+  if (busy.value) {
+    const last = list[list.length - 1]
+    return last ? [last] : []
+  }
+  return list.filter((step) => {
+    const status = String(step.status || '')
+    return status.startsWith('失败') || status === '待确认'
+  })
+})
+const showResult = computed(() => {
+  const item = result.value
+  if (!item) return false
+  if (item.kind === 'table' || item.kind === 'preview') return (item.rows?.length || 0) > 0
+  if (item.kind === 'json') {
+    const data = item.data
+    if (data == null || data === '') return false
+    if (Array.isArray(data) && !data.length) return false
+    if (typeof data === 'object' && !Array.isArray(data) && !Object.keys(data).length) return false
+  }
+  return true
+})
 const resultColumns = computed(() => columnsOf(result.value?.rows || []))
 const resultScrollX = computed(() => Math.max(1, resultColumns.value.reduce((sum, column) => sum + (column.width || 0), 0)))
 
@@ -611,7 +666,7 @@ const resultScrollX = computed(() => Math.max(1, resultColumns.value.reduce((sum
       <header class="ai-panel-head" @pointerdown="onHeaderDown">
         <div>
           <strong>AI 助手</strong>
-          <span class="ai-context">{{ contextText }} · 本页 {{ activeTools.length }} 个能力</span>
+          <span class="ai-context">{{ contextText }}</span>
         </div>
         <button type="button" class="ai-close" @click="open = false">×</button>
       </header>
@@ -622,14 +677,14 @@ const resultScrollX = computed(() => Math.max(1, resultColumns.value.reduce((sum
         </div>
         <p v-if="busy || pendingQuestion" class="ai-live" role="status">{{ statusText || '正在处理' }}</p>
 
-        <div v-if="steps.length" class="ai-steps">
-          <div v-for="(step, index) in steps" :key="index" class="ai-step">
+        <div v-if="visibleSteps.length" class="ai-steps">
+          <div v-for="(step, index) in visibleSteps" :key="index" class="ai-step">
             <span class="ai-step-name">{{ step.text || toolLabel(step.name) }}</span>
-            <span class="ai-step-status" :class="{ fail: String(step.status).startsWith('失败') }">{{ step.status }}</span>
+            <span class="ai-step-status" :class="{ fail: String(step.status).startsWith('失败'), wait: step.status === '待确认' }">{{ step.status }}</span>
           </div>
         </div>
 
-        <div v-if="result" class="ai-result">
+        <div v-if="showResult" class="ai-result">
           <template v-if="result.kind === 'table' && result.rows.length > 5">
             <div class="ai-result-title">{{ result.title || '查询结果' }}</div>
             <p class="ai-summary-line">{{ result.rows.length }} 行 · {{ resultColumns.length }} 列</p>
@@ -646,6 +701,7 @@ const resultScrollX = computed(() => Math.max(1, resultColumns.value.reduce((sum
               :data-source="result.rows"
               :pagination="false"
               :scroll="{ x: resultScrollX, y: 220 }"
+              :locale="{ emptyText: '没有数据' }"
             />
             <p v-if="result.pageNote" class="ai-summary-line">{{ result.pageNote }}</p>
           </template>
@@ -659,6 +715,7 @@ const resultScrollX = computed(() => Math.max(1, resultColumns.value.reduce((sum
               :data-source="result.rows.slice(0, 5)"
               :pagination="false"
               :scroll="{ x: resultScrollX, y: 220 }"
+              :locale="{ emptyText: '没有数据' }"
             />
             <a-button type="primary" danger class="ai-confirm" :loading="busy" @click="confirm">确认执行</a-button>
           </template>
@@ -827,8 +884,9 @@ const resultScrollX = computed(() => Math.max(1, resultColumns.value.reduce((sum
 .ai-live { margin: 0; font-size: 14px; line-height: 1.5; color: #1d2129; }
 .ai-steps { border-top: 1px dashed #eef0f3; padding-top: 8px; }
 .ai-step { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; color: #4e5969; padding: 4px 0; }
-.ai-step-status { color: #00b42a; }
+.ai-step-status { color: #4e5969; }
 .ai-step-status.fail { color: #ff2a00; }
+.ai-step-status.wait { color: #d46b08; }
 .ai-result { border: 1px solid #eef0f3; border-radius: 8px; padding: 8px; min-width: 0; max-width: 100%; }
 .ai-result-title { font-size: 14px; color: #1d2129; margin-bottom: 6px; }
 .ai-confirm, .ai-view { margin-top: 8px; min-height: 32px; background: #3244df; border-color: #3244df; }

@@ -160,7 +160,7 @@ async function loadShops() {
   try {
     const token = await connection.ensureZzbToken()
     if (!token) {
-      message.warning(connection.zzbMessage || '请先打开并登录小尊宝')
+      message.warning(connection.zzbMessage || '请先打开并登录至尊宝')
       return
     }
     const data = await callZzbTool('list_pdd_shops_detail', {}, token)
@@ -361,7 +361,7 @@ onMounted(() => {
                 {{ shop.shopName }}（{{ shop.loginStatus }}）
               </a-select-option>
             </a-select>
-            <p class="ai_hint">{{ connection.zzbOnline ? '小尊宝已连接' : '小尊宝未连接，请先在设置里连上' }}</p>
+            <p class="ai_hint">{{ connection.zzbOnline ? '至尊宝已连接' : '至尊宝未连接，请先在接入配置里连上' }}</p>
           </div>
           <p v-if="toolsError" class="ai_error">{{ toolsError }}</p>
         </aside>

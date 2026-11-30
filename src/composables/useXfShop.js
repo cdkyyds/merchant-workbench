@@ -1,5 +1,6 @@
 import { computed, ref } from 'vue'
 import { readXfShop, saveXfShop, xfCall, xfPage } from '@/api/xf.js'
+import { useConnectionStore } from '@/store/connection.js'
 
 const shops = ref([])
 const currentId = ref('')
@@ -32,14 +33,18 @@ async function load() {
     currentId.value = ''
     ready.value = false
     tokenState.value = 'none'
-    tokenMessage.value = '还没有晓风店铺，请先在接入配置里授权'
+    tokenMessage.value = '晓风还没授权'
+    useConnectionStore().openConnect('xf', { why: tokenMessage.value })
     throw new Error(tokenMessage.value)
   }
   const rights = await xfCall('/mall/rightsInfo?getScore=true', { token: saved.token })
   const rightsOk = rights?.success === true || rights?.code === 0
   tokenState.value = rightsOk ? 'ok' : 'bad'
-  tokenMessage.value = rightsOk ? '晓风已认这个店铺 token' : (rights?.msg || '晓风没有认这个 token')
-  if (!rightsOk) throw new Error(tokenMessage.value)
+  tokenMessage.value = rightsOk ? '晓风已认这个店铺 token' : (rights?.msg || '晓风没有认这个店铺 token')
+  if (!rightsOk) {
+    useConnectionStore().openConnect('xf', { why: tokenMessage.value })
+    throw new Error(tokenMessage.value)
+  }
   let rows = []
   try {
     const data = await xfCall('/mall/listV2', { token: saved.token, query: { page: 1, size: 100 } })
