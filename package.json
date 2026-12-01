@@ -1,7 +1,7 @@
 {
   "name": "super-workbench",
   "private": true,
-  "version": "0.1.5",
+  "version": "0.1.8",
   "description": "超级工作台：电商运营 AI 工作台（小尊宝 MCP / 飞影），客户端版",
   "author": "zzbtool",
   "main": "electron/main.cjs",
@@ -89,7 +89,7 @@
       }
     ],
     "releaseInfo": {
-      "releaseNotes": "配置、秘钥、日志改存本机固定数据目录，关闭客户端不再丢失；日志保留 30 天自动清理；模型配置失效时提示重新配置。"
+      "releaseNotes": "飞影接入改为「复制 MCP」配置直连；生成历史接入服务端记录；操作日志覆盖人工与 AI 操作；结果图按比例完整展示。"
     }
   }
 }

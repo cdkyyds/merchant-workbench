@@ -34,7 +34,7 @@ export function useCapabilities() {
   const connection = useConnectionStore()
 
   const zzb = computed(() => Boolean(connection.zzbOnline && connection.zzbReady))
-  const fy = computed(() => Boolean(connection.fyOnline && String(connection.fyToken || '').trim()))
+  const fy = computed(() => connection.fyReady)
   const xf = computed(() => {
     xfShopVersion.value
     return Boolean(readXfShop()?.token)
@@ -52,7 +52,7 @@ export function useCapabilities() {
   function stateOf(key) {
     if (isUnlocked(key)) return 'ready'
     if (key === 'zzb') return connection.zzbOnline ? 'error' : 'empty'
-    if (key === 'fy') return String(connection.fyToken || '').trim() ? 'error' : 'empty'
+    if (key === 'fy') return connection.fyMcpUrl ? 'error' : 'empty'
     return 'empty'
   }
 

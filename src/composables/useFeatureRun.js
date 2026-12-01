@@ -69,7 +69,7 @@ export function useFeatureRun(getFeature) {
       if (feature.value.source === 'fy') {
         if (!(await connection.ensureFyToken())) return
         statusText.value = '正在创建任务'
-        const created = await createAndPoll(feature.value, payload(), connection.fyToken.trim(), (text) => {
+        const created = await createAndPoll(feature.value, payload(), (text) => {
           statusText.value = text
         })
         if (!created.ok) reportError(created.message || '生成失败')
@@ -110,7 +110,7 @@ export function useFeatureRun(getFeature) {
     busy.value = true
     errorText.value = ''
     try {
-      const data = await helpWrite(connection.fyToken.trim(), image)
+      const data = await helpWrite(image)
       const point = data.result || data.Result || {}
       if (point.ProductName && !form.productName) form.productName = point.ProductName
       const lines = []

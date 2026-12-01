@@ -1,11 +1,12 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
-import { fyTokenWorks, pullFySession, readFyToken, saveFyToken } from '@/api/fy.js'
+import { computed, ref } from 'vue'
+import { readFyMcpUrl, readFyToken } from '@/api/fy.js'
 import { pageTitleFromHash } from '@/navigation/chrome.js'
 import { callZzbTool, noteZzbRelayAvailable, openZzbApp, parseZzbRelayInput, pullZzbLocal, pullZzbSession, readZzbRelay, readZzbToken, saveZzbRelay, saveZzbToken, zzbHealth, zzbRelayReady, zzbUsesLocal, zzbUsesServerRelay } from '@/api/zzb.js'
 
 export const useConnectionStore = defineStore('connection', () => {
   const fyToken = ref(readFyToken())
+  const fyMcpUrl = ref(readFyMcpUrl())
   const zzbToken = ref(readZzbToken())
   const zzbRelayToken = ref(readZzbRelay().token)
   const zzbOnline = ref(false)
@@ -13,7 +14,12 @@ export const useConnectionStore = defineStore('connection', () => {
   const zzbMessage = ref('')
   const zzbExePath = ref('')
   const zzbMcpUrl = ref('')
-  const fyOnline = ref(false)
+  /**
+   * 飞影只走 MCP：接入 = 粘贴「复制 MCP」的配置。
+   * 配置里的 ApiKey 用来给 MCP 会话做 set_fy_token，没有它就调不了业务接口。
+   */
+  const fyCredential = computed(() => (fyMcpUrl.value && String(fyToken.value || '').trim() ? 'mcp' : ''))
+  const fyReady = computed(() => Boolean(fyMcpUrl.value && String(fyToken.value || '').trim()))
   const sessionReady = ref(false)
   const pulling = ref(false)
   let sessionTask = null
@@ -190,12 +196,7 @@ export const useConnectionStore = defineStore('connection', () => {
   async function pullSessionsNow() {
     pulling.value = true
     try {
-      const fy = await pullFySession()
-      if (fy.apiKey) {
-        fyToken.value = fy.apiKey
-        saveFyToken(fy.apiKey)
-      }
-      fyOnline.value = fy.ok || await fyTokenWorks(fyToken.value)
+      // 飞影只走 MCP，不再从本机飞影客户端读取 ApiKey
       if (zzbUsesLocal()) await applyLocalClient()
       else await applyZzbLocal(await pullZzbLocal(), true)
     } finally {
@@ -231,9 +232,15 @@ export const useConnectionStore = defineStore('connection', () => {
   }
 
   async function ensureFyToken() {
-    if (!fyOnline.value) await pullSessions()
-    if (!fyOnline.value) openConnect('fy', { why: '飞影还没有可用的 ApiKey' })
-    return fyOnline.value ? fyToken.value.trim() : ''
+    if (!fyMcpUrl.value) {
+      openConnect('fy', { why: '飞影只支持 MCP，请粘贴「复制 MCP」的配置' })
+      return ''
+    }
+    if (!String(fyToken.value || '').trim()) {
+      openConnect('fy', { why: '这份 MCP 配置里没有 ApiKey，请在飞影里重新复制一份' })
+      return ''
+    }
+    return 'mcp'
   }
 
   async function saveRelayInput(text) {
@@ -257,12 +264,14 @@ export const useConnectionStore = defineStore('connection', () => {
 
   return {
     fyToken,
+    fyMcpUrl,
+    fyCredential,
+    fyReady,
     zzbToken,
     zzbRelayToken,
     zzbOnline,
     zzbReady,
     zzbMessage,
-    fyOnline,
     sessionReady,
     pulling,
     refreshZzb,

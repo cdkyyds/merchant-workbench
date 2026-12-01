@@ -1,4 +1,6 @@
 import { readPersisted, writePersisted } from '@/store/persist.js'
+import { loggedAction } from '@/store/actionLog.js'
+import { metaForTool } from '@/utils/operationMeta.js'
 
 const ZZB_KEY = 'workbench.zzbToken'
 const RELAY_TOKEN_KEY = 'workbench.zzbRelayToken'
@@ -145,7 +147,12 @@ export async function zzbHealth() {
   return { online: response.ok && data.ok === true, data }
 }
 
-export async function callZzbTool(name, args, token) {
+export function callZzbTool(name, args, token) {
+  const meta = metaForTool(name)
+  return loggedAction({ actionType: meta.action, tool: name }, () => callZzbToolNow(name, args, token))
+}
+
+async function callZzbToolNow(name, args, token) {
   const saved = readZzbRelay().token
   if (!zzbUsesLocal() && (serverRelay || saved)) {
     const rpc = await postRelay(serverRelay ? '' : saved, 'tools/call', { name, arguments: args || {} })

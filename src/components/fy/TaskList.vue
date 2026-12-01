@@ -16,6 +16,26 @@ const statusText = {
 const previewOpen = ref(false)
 const previewUrl = ref('')
 
+/** 结果格按任务自己的比例出（9:16 就是竖版）；拿不到比例就按图片自身比例撑开，都不裁图 */
+const CELL_WIDTH = 220
+
+function ratioOf(task) {
+  const [a, b] = String(task?.ratio || '').split(':').map(Number)
+  if (!Number.isFinite(a) || !Number.isFinite(b) || a <= 0 || b <= 0) return null
+  return { w: a, h: b }
+}
+
+function cellHeight(task) {
+  const ratio = ratioOf(task)
+  if (!ratio) return 0
+  return Math.round((CELL_WIDTH * ratio.h) / ratio.w)
+}
+
+function cellStyle(task) {
+  const height = cellHeight(task)
+  return height ? { width: `${CELL_WIDTH}px`, height: `${height}px` } : { width: `${CELL_WIDTH}px` }
+}
+
 function preview(url) {
   previewUrl.value = url
   previewOpen.value = true
@@ -61,8 +81,16 @@ async function download(url) {
         <span class="task-status">{{ statusText[task.status] || '生成中' }}</span>
       </header>
       <div v-if="task.status === 3 && task.images.length" class="images">
-        <div v-for="url in task.images" :key="url" class="image-item">
-          <img :src="url" alt="生成结果" loading="lazy" @click="preview(url)" />
+        <div v-for="url in task.images" :key="url" class="image-item" :style="cellStyle(task)">
+          <img
+            :src="url"
+            :width="CELL_WIDTH"
+            :height="cellHeight(task)"
+            alt="生成结果"
+            loading="lazy"
+            decoding="async"
+            @click="preview(url)"
+          />
           <div class="image-actions">
             <button type="button" title="预览" aria-label="预览" @click.stop="preview(url)">
               <EyeOutlined />
@@ -80,6 +108,7 @@ async function download(url) {
         </button>
       </div>
       <p v-else-if="task.status === 5" class="error">{{ task.message || '生成失败' }}</p>
+      <p v-else-if="task.status === 3" class="empty">任务已完成，但没有返回可预览的结果。</p>
       <div v-else class="task-pending" aria-hidden="true" />
     </article>
 
@@ -90,11 +119,18 @@ async function download(url) {
 </template>
 
 <style scoped>
-.images { display: flex; flex-wrap: wrap; gap: 10px; }
-.image-item { position: relative; border-radius: 8px; overflow: hidden; background: #f2f3f5; }
-.image-item img { display: block; width: 220px; height: 220px; object-fit: cover; cursor: zoom-in; }
-.image-actions { position: absolute; right: 6px; bottom: 6px; display: flex; gap: 6px; opacity: 0; transition: opacity .2s; }
-.image-item:hover .image-actions { opacity: 1; }
+.images { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; }
+.image-item { position: relative; flex: 0 0 auto; border-radius: 8px; overflow: hidden; background: #f2f3f5; }
+.image-item img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: 420px;
+  object-fit: contain;
+  cursor: zoom-in;
+}
+.image-actions { position: absolute; right: 6px; bottom: 6px; display: flex; gap: 6px; opacity: 0; visibility: hidden; }
+.image-item:hover .image-actions { opacity: 1; visibility: visible; }
 .image-actions button { width: 28px; height: 28px; border: 0; border-radius: 6px; background: rgba(0, 0, 0, .55); color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; }
 .image-actions button:hover { background: rgba(0, 0, 0, .75); }
 .video-box { position: relative; }

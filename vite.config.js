@@ -5,7 +5,7 @@ import path from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
-import { fyUpload } from './server/fy-upload.js'
+import { handleFyMcp } from './server/fy-mcp.js'
 import { createRequire } from 'node:module'
 import { openZzbClient, readLocalMemberToken, readRelayCredential, readZzbInstallStatus } from './server/zzb-local.js'
 
@@ -43,28 +43,6 @@ async function findZzbPort() {
   return 0
 }
 
-const FY_SESSION_PORTS = [19422, 19423, 19424, 19425, 19426]
-
-function readJson(port, path) {
-  return new Promise((resolve) => {
-    const req = http.get({ hostname: '127.0.0.1', port, path, timeout: 400 }, (res) => {
-      const chunks = []
-      res.on('data', (chunk) => chunks.push(chunk))
-      res.on('end', () => {
-        try {
-          resolve({ status: res.statusCode || 0, data: JSON.parse(Buffer.concat(chunks).toString('utf8')) })
-        } catch {
-          resolve({ status: res.statusCode || 0, data: {} })
-        }
-      })
-    })
-    req.on('error', () => resolve({ status: 0, data: {} }))
-    req.on('timeout', () => {
-      req.destroy()
-      resolve({ status: 0, data: {} })
-    })
-  })
-}
 
 function xfDyProxy() {
   const target = new URL('https://api-fuwu.zzbtool.com/xf/dy/dyApi')
@@ -133,28 +111,12 @@ function xfDyProxy() {
   }
 }
 
-function fySessionProxy() {
+function fyMcpProxy() {
   return {
-    name: 'fy-session-proxy',
+    name: 'fy-mcp-proxy',
     configureServer(server) {
-      server.middlewares.use('/fy-session', async (_req, res) => {
-        for (const port of FY_SESSION_PORTS) {
-          const found = await readJson(port, '/v1/session')
-          if (found.status === 200 && found.data?.apiKey) {
-            res.setHeader('Content-Type', 'application/json; charset=utf-8')
-            res.end(JSON.stringify({ ok: true, apiKey: found.data.apiKey }))
-            return
-          }
-          if (found.status === 401) {
-            res.statusCode = 401
-            res.setHeader('Content-Type', 'application/json; charset=utf-8')
-            res.end(JSON.stringify({ ok: false, code: 'NOT_LOGGED_IN' }))
-            return
-          }
-        }
-        res.statusCode = 503
-        res.setHeader('Content-Type', 'application/json; charset=utf-8')
-        res.end(JSON.stringify({ ok: false, code: 'FY_OFFLINE', message: '请先打开并登录飞影' }))
+      server.middlewares.use('/mcp/feiying', (req, res) => {
+        void handleFyMcp(req, res)
       })
     },
   }
@@ -483,7 +445,7 @@ function rememberDevServer() {
 }
 
 export default defineConfig({
-  plugins: [vue(), writePageTimestamp(), rememberDevServer(), alsoPreview(zzbProxy()), alsoPreview(zzbRelayProxy()), alsoPreview(zzbLocalSession()), alsoPreview(clientUpdate()), alsoPreview(aiProxy()), alsoPreview(xfDyProxy()), fySessionProxy(), fyUpload()],
+  plugins: [vue(), writePageTimestamp(), rememberDevServer(), alsoPreview(zzbProxy()), alsoPreview(zzbRelayProxy()), alsoPreview(zzbLocalSession()), alsoPreview(clientUpdate()), alsoPreview(aiProxy()), alsoPreview(xfDyProxy()), alsoPreview(fyMcpProxy())],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
@@ -493,13 +455,6 @@ export default defineConfig({
     port: 5190,
     watch: {
       ignored: ['**/release/**', '**/dist/**'],
-    },
-    proxy: {
-      '/fy': {
-        target: 'https://safe2.zzbtool.com',
-        changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/fy/, '/fyApi'),
-      },
     },
   },
 })

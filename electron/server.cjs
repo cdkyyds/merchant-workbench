@@ -6,10 +6,8 @@ const { pathToFileURL } = require('node:url')
 const { waitForXfShop } = require('../server/xf-watch.cjs')
 
 const RELAY_MCP = 'https://jingflowapi.zzbtool.com/zzbrelay/agent-relay/mcp'
-const SAFE2_BASE = 'https://safe2.zzbtool.com'
 const XF_DY_API = 'https://api-fuwu.zzbtool.com/xf/dy/dyApi'
 const ZZB_PORTS = Array.from({ length: 21 }, (_, index) => 19322 + index)
-const FY_SESSION_PORTS = [19422, 19423, 19424, 19425, 19426]
 const MAX_BODY = 2_000_000
 
 const MIME = {
@@ -65,13 +63,13 @@ function serverFile(name) {
 function loadDeps() {
   if (!depsPromise) {
     const zzbUrl = pathToFileURL(serverFile('zzb-local.js')).href
-    const fyUrl = pathToFileURL(serverFile('fy-upload.js')).href
-    depsPromise = Promise.all([import(zzbUrl), import(fyUrl)]).then(([zzb, fy]) => ({
+    const mcpUrl = pathToFileURL(serverFile('fy-mcp.js')).href
+    depsPromise = Promise.all([import(zzbUrl), import(mcpUrl)]).then(([zzb, mcp]) => ({
       readLocalMemberToken: zzb.readLocalMemberToken,
       readRelayCredential: zzb.readRelayCredential,
       readZzbInstallStatus: zzb.readZzbInstallStatus,
       openZzbClient: zzb.openZzbClient,
-      handleFyUpload: fy.handleFyUpload,
+      handleFyMcp: mcp.handleFyMcp,
     })).catch((error) => {
       depsPromise = null
       throw error
@@ -242,21 +240,6 @@ async function handleZzbBridge(req, res) {
   proxyTo(res, result)
 }
 
-async function handleFySession(res) {
-  for (const port of FY_SESSION_PORTS) {
-    const found = await httpJson('127.0.0.1', port, '/v1/session', 400)
-    if (found.status === 200 && found.data?.apiKey) {
-      sendJson(res, 200, { ok: true, apiKey: found.data.apiKey })
-      return
-    }
-    if (found.status === 401) {
-      sendJson(res, 401, { ok: false, code: 'NOT_LOGGED_IN' })
-      return
-    }
-  }
-  sendJson(res, 503, { ok: false, code: 'FY_OFFLINE', message: '请先打开并登录飞影' })
-}
-
 async function handleXfWait(url, res) {
   const state = String(url.searchParams.get('state') || '')
   if (!/^wb\d+$/.test(state)) {
@@ -277,15 +260,6 @@ async function handleXfWait(url, res) {
 
 async function handleXfProxy(url, req, res) {
   const target = `${XF_DY_API}${url.pathname.slice('/xf-dy'.length)}${url.search}`
-  const method = req.method || 'GET'
-  const headers = forwardHeaders(req.headers)
-  const body = method === 'GET' || method === 'HEAD' ? undefined : await readBody(req)
-  const result = await upstream(target, { method, headers, body, timeout: 120000 })
-  proxyTo(res, result)
-}
-
-async function handleFyProxy(url, req, res) {
-  const target = `${SAFE2_BASE}/fyApi${url.pathname.slice('/fy'.length)}${url.search}`
   const method = req.method || 'GET'
   const headers = forwardHeaders(req.headers)
   const body = method === 'GET' || method === 'HEAD' ? undefined : await readBody(req)
@@ -682,13 +656,9 @@ function startLocalServer({ mode = 'local', remoteUrl = '', distDir, cacheDir = 
           await handleZzbBridge(req, res)
           return
         }
-        if (url.pathname === '/fy-session') {
-          await handleFySession(res)
-          return
-        }
-        if (url.pathname === '/fy-upload') {
+        if (url.pathname === '/mcp/feiying') {
           const deps = await loadDeps()
-          await deps.handleFyUpload(req, res)
+          await deps.handleFyMcp(req, res)
           return
         }
         if (url.pathname === '/xf-dy/wait') {
@@ -697,10 +667,6 @@ function startLocalServer({ mode = 'local', remoteUrl = '', distDir, cacheDir = 
         }
         if (url.pathname.startsWith('/xf-dy/')) {
           await handleXfProxy(url, req, res)
-          return
-        }
-        if (url.pathname.startsWith('/fy/')) {
-          await handleFyProxy(url, req, res)
           return
         }
         if (url.pathname === '/llm/chat') {

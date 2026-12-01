@@ -40,10 +40,10 @@ function toggleType(value) {
 async function writePoints() {
   const image = media.value.find((item) => item.url)?.url
   if (!image) return report('请先上传商品图片')
-  if (!(await connection.ensureFyToken())) return report('请先打开并登录飞影，工作台会自动读取 ApiKey')
+  if (!(await connection.ensureFyToken())) return report('请先在接入配置里粘贴飞影「复制 MCP」的配置')
   writing.value = true
   try {
-    const data = await helpWrite(connection.fyToken.trim(), image)
+    const data = await helpWrite(image)
     const point = data.result || data.Result || {}
     if (point.ProductName && !productName.value) productName.value = point.ProductName
     const lines = []
@@ -64,7 +64,7 @@ async function submit() {
   if (!urls.length) return report('请先上传商品图片')
   if (!productName.value.trim()) return report('请填写商品名称')
   if (structure.value === 'custom' && !picked.value.length) return report('请选择套图类型')
-  if (!(await connection.ensureFyToken())) return report('请先打开并登录飞影，工作台会自动读取 ApiKey')
+  if (!(await connection.ensureFyToken())) return report('请先在接入配置里粘贴飞影「复制 MCP」的配置')
   submitting.value = true
   try {
     const created = await createTask('/productAi/productSuiteGenerate', {
@@ -75,9 +75,9 @@ async function submit() {
       suiteTypes: structure.value === 'custom' ? picked.value.join(',') : '',
       imageCount: 1,
       userInputRequirement: requirement.value.trim(),
-    }, connection.fyToken.trim())
+    })
     if (!created.ok) return report(created.message)
-    pushTask({ taskNo: created.taskNo, title: '商品套图', token: connection.fyToken.trim() })
+    pushTask({ taskNo: created.taskNo, title: '商品套图' })
   } finally {
     submitting.value = false
   }

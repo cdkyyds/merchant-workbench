@@ -52,7 +52,7 @@ async function submit() {
   if (media.value.some((item) => item.uploading)) return report('图片还在上传')
   if (!urls.length) return report('请先上传参考图')
   if (!prompt.value.trim()) return report('请填写生成说明')
-  if (!(await connection.ensureFyToken())) return report('请先打开并登录飞影，工作台会自动读取 ApiKey')
+  if (!(await connection.ensureFyToken())) return report('请先在接入配置里粘贴飞影「复制 MCP」的配置')
   submitting.value = true
   try {
     const groups = mode.value === 'batch' ? urls.map((url) => [url]) : [urls.slice(0, 5)]
@@ -62,9 +62,9 @@ async function submit() {
         prompt: prompt.value.trim(),
         ratio: ratio.value,
         num: mode.value === 'batch' ? 1 : num.value,
-      }, connection.fyToken.trim())
+      })
       if (!created.ok) return report(created.message)
-      pushTask({ taskNo: created.taskNo, title: current.value.label, token: connection.fyToken.trim() })
+      pushTask({ taskNo: created.taskNo, title: current.value.label })
     }
   } finally {
     submitting.value = false

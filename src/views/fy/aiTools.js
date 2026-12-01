@@ -1,35 +1,33 @@
-import { createTask, readTaskView, uploadMedia } from '@/api/fy.js'
+import { createTask, fetchTask, readTaskView, uploadMedia } from '@/api/fy.js'
 import { useConnectionStore } from '@/store/connection.js'
 
-async function tokenOf() {
+async function ensureReady() {
   const connection = useConnectionStore()
-  const token = await connection.ensureFyToken()
-  if (!token) throw new Error('请先登录飞影或配置 ApiKey')
-  return token.trim()
+  if (!(await connection.ensureFyToken())) throw new Error('请先在接入配置里粘贴飞影「复制 MCP」的配置')
 }
 
-async function uploadAttachments(images, token, limit = 5) {
+async function uploadAttachments(images, limit = 5) {
   const urls = []
   for (const dataUrl of (images || []).slice(0, limit)) {
     const blob = await (await fetch(dataUrl)).blob()
     const file = new File([blob], 'ai-image.png', { type: blob.type || 'image/png' })
-    urls.push(await uploadMedia(file, token, 'image'))
+    urls.push(await uploadMedia(file, 'image'))
   }
   return urls
 }
 
-async function inputUrls(args, images, token, limit = 5) {
+async function inputUrls(args, images, limit = 5) {
   if (args.imgUrl) {
     return String(args.imgUrl).split(',').map((item) => item.trim()).filter(Boolean)
   }
-  const urls = await uploadAttachments(images, token, limit)
+  const urls = await uploadAttachments(images, limit)
   if (!urls.length) throw new Error('请先上传或粘贴商品图片')
   return urls
 }
 
 async function submitTask(path, body, title) {
-  const token = await tokenOf()
-  const created = await createTask(path, body, token)
+  await ensureReady()
+  const created = await createTask(path, body)
   if (!created.ok) throw new Error(created.message || '提交生成任务失败')
   return { taskNo: created.taskNo, state: 'running', title: title || 'AI 生成' }
 }
@@ -45,11 +43,8 @@ const taskTool = {
 }
 
 const taskExecutor = async (args) => {
-  const token = await tokenOf()
-  const res = await fetch(`/fy/task/result?taskNo=${encodeURIComponent(args.taskNo)}&needParams=true`, {
-    headers: { Token: token },
-  })
-  const data = await res.json().catch(() => ({}))
+  await ensureReady()
+  const data = await fetchTask(args.taskNo)
   const view = readTaskView(data)
   return { status: view.status, images: view.images, video: view.video, message: view.message }
 }
@@ -74,8 +69,7 @@ const SCOPES = {
     ],
     executors: {
       fy_generate_scene_image: async (args, { images } = {}) => {
-        const token = await tokenOf()
-        const urls = await inputUrls(args, images, token, 3)
+        const urls = await inputUrls(args, images, 3)
         return submitTask('/productAi/sceneImgGen', {
           imgUrl: urls.join(','),
           prompt: args.prompt || '我是卖这个商品的电商商家，帮我生成一张爆款首图，文字要求简体中文',
@@ -105,8 +99,7 @@ const SCOPES = {
     ],
     executors: {
       fy_generate_product_suite: async (args, { images } = {}) => {
-        const token = await tokenOf()
-        const urls = await inputUrls(args, images, token, 3)
+        const urls = await inputUrls(args, images, 3)
         return submitTask('/productAi/productSuiteGenerate', {
           imgUrl: urls.slice(0, 3).join(','),
           productName: args.productName || '',
@@ -140,8 +133,7 @@ const SCOPES = {
     ],
     executors: {
       fy_generate_detail_page: async (args, { images } = {}) => {
-        const token = await tokenOf()
-        const urls = await inputUrls(args, images, token, 5)
+        const urls = await inputUrls(args, images, 5)
         return submitTask('/productAi/productDetailDescriptionGenerate', {
           imgUrl: urls.slice(0, 5).join(','),
           productName: args.productName || '',
@@ -175,8 +167,7 @@ const SCOPES = {
     ],
     executors: {
       fy_generate_freedom_image: async (args, { images } = {}) => {
-        const token = await tokenOf()
-        const urls = await inputUrls(args, images, token, 3)
+        const urls = await inputUrls(args, images, 3)
         return submitTask('/productAi/commonImgGen', {
           imgUrl: urls.join(','),
           prompt: args.prompt,
@@ -207,8 +198,7 @@ const SCOPES = {
     ],
     executors: {
       fy_generate_viral_video: async (args, { images } = {}) => {
-        const token = await tokenOf()
-        const urls = await inputUrls(args, images, token, 5)
+        const urls = await inputUrls(args, images, 5)
         return submitTask('/videoRecreate/createTask', {
           videoUrl: args.videoUrl,
           imgUrls: urls.slice(0, 5).join(','),

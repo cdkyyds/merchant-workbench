@@ -1,6 +1,5 @@
 import { onMounted, onUnmounted, ref, unref, watch } from 'vue'
-import { listTasks, pullFySession, watchTask } from '@/api/fy.js'
-import { saveFyToken } from '@/api/fy.js'
+import { fetchFyHistory, watchTask } from '@/api/fy.js'
 import { useConnectionStore } from '@/store/connection.js'
 
 function preload(url) {
@@ -29,19 +28,32 @@ export function useFyTasks(getTaskType) {
     while (stops.length) stops.pop()()
   }
 
-  function track(item, token) {
+  function track(item) {
     if (item.status === 3 || item.status === 5) return
-    const stop = watchTask(item.taskNo, token, (view) => {
+    let fails = 0
+    const stop = watchTask(item.taskNo, (view) => {
+      fails = 0
       const current = tasks.value.find((row) => row.taskNo === item.taskNo)
       if (!current) return
       current.status = view.status
       current.message = view.message
       current.video = view.video
+      if (view.ratio) current.ratio = view.ratio
       if (view.status === 3 && view.images?.length) {
         Promise.all(view.images.map(preload)).then(() => {
           current.images = view.images
         })
       }
+    }, () => {
+      // 任务号查不到就别一直转圈：连续 3 次失败标成失败并停止轮询
+      fails += 1
+      if (fails < 3) return true
+      const current = tasks.value.find((row) => row.taskNo === item.taskNo)
+      if (current) {
+        current.status = 5
+        current.message = '任务查不到，可能已失效或已过期'
+      }
+      return false
     })
     stops.push(stop)
   }
@@ -49,33 +61,24 @@ export function useFyTasks(getTaskType) {
   async function load() {
     const taskType = Number(typeof getTaskType === 'function' ? getTaskType() : unref(getTaskType))
     if (!taskType) return
-    if (!connection.fyToken.trim()) {
-      const session = await pullFySession()
-      if (session.apiKey) {
-        connection.fyToken = session.apiKey
-        saveFyToken(session.apiKey)
-      }
-    }
-    const token = connection.fyToken.trim()
-    if (!token) {
+    if (!connection.fyCredential) {
       tasks.value = []
       return
     }
     loading.value = true
     stopAll()
     try {
-      const result = await listTasks(taskType, token)
-      tasks.value = result.list
-      result.list.forEach((item) => track(item, token))
+      tasks.value = await fetchFyHistory(taskType, 20)
+      tasks.value.forEach((item) => track(item))
     } finally {
       loading.value = false
     }
   }
 
-  function pushTask({ taskNo, title, token }) {
+  function pushTask({ taskNo, title }) {
     const item = { taskNo, title, status: 1, images: [], video: '', message: '' }
     tasks.value = [item, ...tasks.value.filter((row) => row.taskNo !== taskNo)]
-    track(item, token)
+    track(item)
     return item
   }
 
@@ -83,9 +86,8 @@ export function useFyTasks(getTaskType) {
     const detail = event?.detail || {}
     if (!detail.taskNo) return
     if (tasks.value.some((row) => row.taskNo === detail.taskNo)) return
-    const token = connection.fyToken.trim()
-    if (!token) return
-    pushTask({ taskNo: detail.taskNo, title: detail.title || 'AI 生成', token })
+    if (!connection.fyCredential) return
+    pushTask({ taskNo: detail.taskNo, title: detail.title || 'AI 生成' })
   }
 
   onMounted(() => {

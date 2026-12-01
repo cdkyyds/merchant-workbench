@@ -27,6 +27,8 @@ function readLogs() {
 
 const logs = ref(readLogs())
 
+export { logs }
+
 function persistLegacy() {
   if (hasNativeStore) return
   try {
@@ -59,7 +61,7 @@ export function createLog(input = {}) {
     unknownCount: 0,
     summary: '',
     items: [],
-    tools: [],
+    tools: Array.isArray(input.tools) ? input.tools : [],
     error: '',
     taskId: '',
   }

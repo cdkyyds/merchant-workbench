@@ -2,10 +2,11 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
-import { checkFy, fyTokenWorks, saveFyToken, readFyToken } from '@/api/fy.js'
+import { ensureFyMcpLogin, fyMcpAuthStatus, readFyAccount, saveFyAccount, saveFyMcpUrl, saveFyToken } from '@/api/fy.js'
 import { createXfAuthLink, readXfShop, saveXfShop, waitXfAuth, xfTokenWorks } from '@/api/xf.js'
 import { parseZzbRelayInput, readZzbRelay, zzbUsesLocal } from '@/api/zzb.js'
 import { useConnectionStore } from '@/store/connection.js'
+import { logOutcome } from '@/store/actionLog.js'
 import { useCapabilities } from '@/store/capabilities.js'
 import { SKILLS, connectLocation, skillPrompt } from '@/navigation/chrome.js'
 
@@ -36,9 +37,9 @@ const zzb = reactive({
   raw: relayText(savedRelay.url, savedRelay.token),
 })
 const fy = reactive({
-  key: connection.fyToken || readFyToken() || '',
-  nickname: '',
-  credit: '',
+  key: '',
+  nickname: readFyAccount().nickname || '',
+  credit: String(readFyAccount().credit || '').replace(/^总算力\s*/, ''),
 })
 const xf = reactive({
   shop: readXfShop(),
@@ -119,9 +120,11 @@ async function saveZzb() {
     await connection.pullSessions()
     if (!zzbReady.value) {
       errorText.value = connection.zzbMessage || '至尊宝还没连上，请确认客户端已登录并允许远程调用'
+      logOutcome({ title: '保存小尊宝凭证', featureTitle: '接入配置' }, false, errorText.value)
       return
     }
     notice.value = '至尊宝 skill 已接入'
+    logOutcome({ title: '保存小尊宝凭证', featureTitle: '接入配置' }, true, '至尊宝 skill 已接入')
     message.success('至尊宝 skill 已接入')
     await afterSuccess()
   } finally {
@@ -158,36 +161,77 @@ async function openClient() {
   }
 }
 
+const FY_MCP_URL = 'https://fyaimcp.feiyingai.com/mcp'
+const FY_NEED_MCP = '请粘贴飞影「复制 MCP」的配置。'
+const FY_NO_TOKEN = '这份 MCP 配置里没有 Token，请在飞影里重新复制一份。'
+
+/** 飞影新版「复制 MCP」把 ApiKey 放在 headers.Token 里 */
+function pickMcpKey(server) {
+  const headers = server?.headers || {}
+  for (const name of ['Token', 'token', 'Authorization', 'authorization']) {
+    const value = headers[name]
+    if (value) return String(value).replace(/^Bearer\s+/i, '').trim()
+  }
+  return ''
+}
+
+function readFyInput(text) {
+  const raw = String(text || '').trim()
+  if (!raw.includes('{')) return { error: FY_NEED_MCP }
+  const start = raw.indexOf('{')
+  const end = raw.lastIndexOf('}')
+  if (end <= start) return { error: '配置不完整，请重新粘贴。' }
+  let data
+  try {
+    data = JSON.parse(raw.slice(start, end + 1))
+  } catch {
+    return { error: '配置不完整，请重新粘贴。' }
+  }
+  const server = data?.mcpServers?.['fyai-mcp'] || {}
+  const url = String(server.url || '').trim().replace(/\/$/, '').split('?')[0]
+  if (url !== FY_MCP_URL) return { error: FY_NEED_MCP }
+  return { apiKey: pickMcpKey(server) }
+}
+
+/** 通道 + 登录：先验通再落盘，失败不留坏凭证；返回登录信息用于展示账号 */
+async function loginFyMcp(apiKey) {
+  const login = await ensureFyMcpLogin(apiKey, { force: true })
+  const status = await fyMcpAuthStatus()
+  if (!status?.configured) throw new Error(FY_NO_TOKEN)
+  await saveFyToken(apiKey)
+  connection.fyToken = apiKey
+  await saveFyMcpUrl(FY_MCP_URL)
+  connection.fyMcpUrl = FY_MCP_URL
+  const member = login?.member || {}
+  const total = Number(login?.generalCreditPoints || 0) + Number(login?.imageCreditPoints || 0)
+  fy.nickname = member.NickName || member.UserName || ''
+  fy.credit = total ? String(total) : ''
+  await saveFyAccount({ nickname: fy.nickname, credit: fy.credit })
+}
+
 async function saveFy() {
   errorText.value = ''
   notice.value = ''
-  const key = fy.key.trim()
-  if (!key) {
-    errorText.value = '请填写飞影 ApiKey'
+  const parsed = readFyInput(fy.key)
+  if (parsed.error) {
+    errorText.value = parsed.error
+    return
+  }
+  if (!parsed.apiKey) {
+    errorText.value = FY_NO_TOKEN
     return
   }
   saving.value = true
   try {
-    const works = await fyTokenWorks(key)
-    if (!works) {
-      errorText.value = 'ApiKey 验证失败，请检查是否复制完整或是否已过期'
-      return
-    }
-    let info = null
-    try {
-      info = await checkFy(key)
-    } catch {
-      info = null
-    }
-    const result = info?.result || info?.Result || {}
-    fy.nickname = result.NickName || result.nickName || ''
-    fy.credit = result.CreditStr || (result.Credit != null ? `￥${(Number(result.Credit) / 100).toFixed(2)}` : '')
-    connection.fyToken = key
-    connection.fyOnline = true
-    saveFyToken(key)
-    notice.value = '飞影 skill 已接入'
+    await loginFyMcp(parsed.apiKey)
+    fy.key = ''
+    notice.value = '飞影 skill 已接入（MCP）'
+    logOutcome({ title: '保存飞影 MCP 配置', featureTitle: '接入配置' }, true, '飞影 skill 已接入')
     message.success('飞影 skill 已接入')
     await afterSuccess()
+  } catch (error) {
+    errorText.value = error.message || '飞影 MCP 连不上'
+    logOutcome({ title: '保存飞影 MCP 配置', featureTitle: '接入配置' }, false, errorText.value)
   } finally {
     saving.value = false
   }
@@ -210,9 +254,11 @@ async function startXfAuth() {
     }
     rememberXf(shop)
     notice.value = `${shop.shopName || '店铺'} 已接入`
+    logOutcome({ title: '晓风店铺授权', featureTitle: '接入配置' }, true, `${shop.shopName || '店铺'} 已接入`)
     message.success('晓风 skill 已接入')
   } catch (error) {
     errorText.value = error.message || '没有拿到晓风 token'
+    logOutcome({ title: '晓风店铺授权', featureTitle: '接入配置' }, false, errorText.value)
   } finally {
     xf.waiting = false
   }
@@ -229,9 +275,26 @@ async function testFy() {
   errorText.value = ''
   notice.value = ''
   try {
-    const works = await fyTokenWorks(fy.key.trim())
-    if (works) notice.value = '连接正常'
-    else errorText.value = 'ApiKey 验证失败，请检查是否复制完整或是否已过期'
+    const parsed = readFyInput(fy.key)
+    if (parsed.error) {
+      errorText.value = parsed.error
+      return
+    }
+    if (!parsed.apiKey) {
+      errorText.value = FY_NO_TOKEN
+      return
+    }
+    const login = await ensureFyMcpLogin(parsed.apiKey)
+    const status = await fyMcpAuthStatus()
+    if (!status?.configured) {
+      errorText.value = FY_NO_TOKEN
+      return
+    }
+    const member = login?.member || {}
+    const total = Number(login?.generalCreditPoints || 0) + Number(login?.imageCreditPoints || 0)
+    notice.value = `连接正常（MCP 已登录）${member.NickName ? ` · ${member.NickName}` : ''}${total ? ` · 总算力 ${total}` : ''}`
+  } catch (error) {
+    errorText.value = error.message || '飞影 MCP 连不上'
   } finally {
     testing.value = false
   }
@@ -332,14 +395,20 @@ async function testFy() {
             <h2>飞影 skill</h2>
             <a-tag :color="fyReady ? 'green' : 'orange'">{{ fyReady ? '可用' : '未接入' }}</a-tag>
           </div>
-          <p class="panel-tip">打开飞影官网登录，在个人中心复制 ApiKey。保存后解锁飞影 skill 的 5 个页面。</p>
+          <p class="panel-tip">在飞影里点「复制 MCP」，把整段 JSON 贴进来。</p>
 
           <a-alert v-if="errorText" type="error" show-icon :message="errorText" class="connect-alert" />
           <a-alert v-if="notice" type="success" show-icon :message="notice" class="connect-alert" />
 
           <a-form layout="vertical">
-            <a-form-item label="ApiKey">
-              <a-input-password v-model:value="fy.key" placeholder="粘贴飞影 ApiKey" />
+            <a-form-item label="MCP 配置">
+              <a-textarea
+                v-model:value="fy.key"
+                :rows="4"
+                class="relay-paste"
+                spellcheck="false"
+                placeholder="粘贴飞影「复制 MCP」的 JSON"
+              />
             </a-form-item>
           </a-form>
           <div v-if="fy.nickname || fy.credit" class="fy-account">

@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import { aiConfig, requestAiChat } from '@/store/ai.js'
 import { createLog, updateLog } from '@/store/operationLogs.js'
+import { withSuppressedActionLog } from '@/store/actionLog.js'
 import { buildTitle, countsOf, metaForTool, normalizeRows, statusOf } from '@/utils/operationMeta.js'
 import { createXfAuthLink, saveXfShop, waitXfAuth } from '@/api/xf.js'
 import { shopById } from '@/store/pageShop.js'
@@ -627,7 +628,7 @@ export function useAgentChat() {
           pushStep(name, openingText(name))
           try {
             if (executors[name]) {
-              const data = await executors[name](args, { images })
+              const data = await withSuppressedActionLog(() => executors[name](args, { images }))
               if (myEpoch !== sessionEpoch) return
               patchStep(data?.taskNo ? '已提交任务' : '成功', data?.taskNo ? '已提交，正在生成' : '已完成')
               endTool(data?.taskNo ? '已提交任务' : '成功')

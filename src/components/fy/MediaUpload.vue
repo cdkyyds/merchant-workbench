@@ -67,14 +67,13 @@ async function addFiles(fileList) {
       items.value = items.value.map((item) => (item.id === id ? { ...item, ...partial } : item))
     }
     items.value = [...items.value, { id, name: file.name, preview, url: '', uploading: true }]
-    const token = props.token.trim() || await connection.ensureFyToken()
-    if (!token) {
+    if (!(props.token.trim() || await connection.ensureFyToken())) {
       patch({ uploading: false })
-      localError.value = '请先打开并登录飞影，工作台会自动读取 ApiKey'
+      localError.value = '请先在接入配置里粘贴飞影「复制 MCP」的配置'
       continue
     }
     try {
-      patch({ url: await uploadMedia(file, token, props.kind), uploading: false })
+      patch({ url: await uploadMedia(file, props.kind), uploading: false })
     } catch (error) {
       localError.value = error instanceof Error ? error.message : '上传失败'
       items.value = items.value.filter((item) => item.id !== id)
