@@ -9,5 +9,5 @@ export default {
   tool: 'add_dy_shop_account',
   write: true,
   fields: [],
-  note: '在小尊宝里打开抖店登录窗。登录完成后回到店铺管理刷新。',
+  note: '在至尊宝里打开抖店登录窗。登录完成后回到店铺管理刷新。',
 }

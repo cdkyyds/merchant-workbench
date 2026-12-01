@@ -125,7 +125,7 @@ export function readShops(data) {
     const loginStatus = row.loginStatus === 'cached_online' ? '在线' : row.loginStatus === 'cached_offline' ? '离线' : ''
     const status = String(row.登录状态 || row.statusTitle || loginStatus || (row.status === 1 ? '在线' : row.status === -1 ? '离线' : '') || '').trim()
     const pack = String(row.功能包状态 || row.featurePackStatus || '').trim()
-    const auth = String(row.小尊宝上货授权状态 || '').trim()
+    const auth = String(row.至尊宝上货授权状态 || '').trim()
     const aavid = String(row.aavid || '').trim()
     return {
       key: aavid || shopId || shopName,

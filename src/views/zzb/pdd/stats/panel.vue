@@ -97,7 +97,7 @@ const noDataTip = computed(() => {
 
 async function call(tool, args) {
   const token = await connection.ensureZzbToken()
-  if (!token) throw new Error(connection.zzbMessage || '请先打开并登录小尊宝。')
+  if (!token) throw new Error(connection.zzbMessage || '请先打开并登录至尊宝。')
   const data = await callZzbTool(tool, args || {}, token)
   if (data?.ok === false) throw new Error(data.message || '调用失败')
   return data
@@ -111,7 +111,7 @@ function formatNow() {
 
 async function load() {
   if (!connection.zzbOnline) {
-    errorText.value = connection.zzbMessage || '小尊宝没有连上。'
+    errorText.value = connection.zzbMessage || '至尊宝没有连上。'
     return
   }
   if (!selectedShopIds.value.length) {

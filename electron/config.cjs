@@ -2,7 +2,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { app } = require('electron')
 
-/** 默认远程首页。测试桶上与 zzbtoolapp、fyToolApp 同级，不放进小尊宝目录。 */
+/** 默认远程首页。测试桶上与 zzbtoolapp、fyToolApp 同级，不放进至尊宝目录。 */
 const DEFAULT_REMOTE_HOME_URL =
   'https://webtest2.tos-cn-beijing.volces.com/workbench/index.html'
 

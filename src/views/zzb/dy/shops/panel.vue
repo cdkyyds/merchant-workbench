@@ -69,7 +69,7 @@ async function call(name, args) {
 
 async function load() {
   if (!connection.zzbOnline) {
-    errorText.value = connection.zzbMessage || '小尊宝没有连上。'
+    errorText.value = connection.zzbMessage || '至尊宝没有连上。'
     return
   }
   loading.value = true
@@ -154,7 +154,7 @@ async function addShop() {
   errorText.value = ''
   try {
     const data = await call('add_dy_shop_account', {})
-    notice.value = data.message || '已在小尊宝打开登录窗。登录完成后点刷新。'
+    notice.value = data.message || '已在至尊宝打开登录窗。登录完成后点刷新。'
   } catch (error) {
     errorText.value = error instanceof Error ? error.message : '没有打开登录窗'
   }
@@ -198,7 +198,7 @@ async function prepareDelete() {
     openDialog('delete', {
       token: data.data?.confirmToken || '',
       rows: data.data?.rows || selectedRows.value.map((row) => ({ 店铺名称: row.店铺名称, shopId: row.店铺ID })),
-      message: '即将删除选中账号数据。这只删除小尊宝里的店铺账号，不会注销抖店。',
+      message: '即将删除选中账号数据。这只删除至尊宝里的店铺账号，不会注销抖店。',
     })
   } catch (error) {
     errorText.value = error instanceof Error ? error.message : '删除没有开始'
@@ -495,8 +495,8 @@ watch(() => connection.zzbOnline, (online) => {
             <div class="zzb_tr_item check"><a-checkbox :checked="allChecked" @change="toggleAll" /></div>
             <div class="zzb_tr_item">店铺名称</div>
             <div class="zzb_tr_item">登录状态</div>
-            <div class="zzb_tr_item">小尊宝上货授权状态</div>
-            <div class="zzb_tr_item">小尊宝上货应用信息</div>
+            <div class="zzb_tr_item">至尊宝上货授权状态</div>
+            <div class="zzb_tr_item">至尊宝上货应用信息</div>
             <div class="zzb_tr_item">分组名</div>
             <div class="zzb_tr_item">功能包状态</div>
             <div class="zzb_tr_item">操作</div>
@@ -516,7 +516,7 @@ watch(() => connection.zzbOnline, (online) => {
             </div>
             <div class="zzb_tr_item">
               <div class="xzb-auth-status-box add-line-height">
-                <template v-if="row.小尊宝上货授权状态 === '已授权'">
+                <template v-if="row.至尊宝上货授权状态 === '已授权'">
                   <a-badge color="#00b42a" text="已授权" />
                 </template>
                 <template v-else>
@@ -526,9 +526,9 @@ watch(() => connection.zzbOnline, (online) => {
               </div>
             </div>
             <div class="zzb_tr_item">
-              <div v-if="!appLines(row.小尊宝上货应用信息).length">--</div>
+              <div v-if="!appLines(row.至尊宝上货应用信息).length">--</div>
               <div v-else class="add-line-height">
-                <div v-for="line in appLines(row.小尊宝上货应用信息)" :key="line">{{ line }}</div>
+                <div v-for="line in appLines(row.至尊宝上货应用信息)" :key="line">{{ line }}</div>
               </div>
             </div>
             <div class="zzb_tr_item">{{ row.分组名 || '未分组' }}</div>

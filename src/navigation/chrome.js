@@ -2,7 +2,7 @@ import { features } from '@/views/catalog.js'
 import { xfSections } from '@/views/xf/catalog.js'
 import { zzbMenus } from '@/views/zzb/platforms.js'
 
-/** 接入页和侧栏共用的技能名。小尊宝在界面上称为至尊宝。 */
+/** 接入页和侧栏共用的技能名。 */
 export const SKILLS = [
   { id: 'zzb', title: '至尊宝 skill', provider: 'zzb' },
   { id: 'xf', title: '晓风 skill', provider: 'xf' },

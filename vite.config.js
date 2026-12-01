@@ -220,7 +220,7 @@ function zzbProxy() {
           res.end(JSON.stringify({
             ok: false,
             code: 'ZZB_OFFLINE',
-            message: '小尊宝没有开。请先打开并登录小尊宝客户端。',
+            message: '至尊宝没有开。请先打开并登录至尊宝客户端。',
           }))
           return
         }
@@ -245,7 +245,7 @@ function zzbProxy() {
           if (!res.headersSent) {
             res.statusCode = 503
             res.setHeader('Content-Type', 'application/json; charset=utf-8')
-            res.end(JSON.stringify({ ok: false, code: 'ZZB_OFFLINE', message: '小尊宝连接中断。请确认客户端已登录。' }))
+            res.end(JSON.stringify({ ok: false, code: 'ZZB_OFFLINE', message: '至尊宝连接中断。请确认客户端已登录。' }))
           }
         })
         req.pipe(proxyReq)
@@ -350,7 +350,7 @@ async function handleLlmChat(req, res) {
 async function handleZzbMcp(req, res) {
   const credential = readRelayCredential()
   if (!credential.token) {
-    sendJson(res, 503, { ok: false, message: '小尊宝未配置远程中继凭证' })
+    sendJson(res, 503, { ok: false, message: '至尊宝未配置远程中继凭证' })
     return
   }
   const raw = await new Promise((resolve, reject) => {
@@ -383,10 +383,10 @@ async function handleZzbMcp(req, res) {
     res.setHeader('Content-Type', upstreamRes.headers['content-type'] || 'application/json; charset=utf-8')
     upstreamRes.pipe(res)
   })
-  upstream.on('error', (error) => sendJson(res, 502, { ok: false, message: `小尊宝 MCP 连接失败：${error.message}` }))
+  upstream.on('error', (error) => sendJson(res, 502, { ok: false, message: `至尊宝 MCP 连接失败：${error.message}` }))
   upstream.setTimeout(90000, () => {
     upstream.destroy()
-    sendJson(res, 504, { ok: false, message: '小尊宝 MCP 超时' })
+    sendJson(res, 504, { ok: false, message: '至尊宝 MCP 超时' })
   })
   upstream.end(raw)
 }

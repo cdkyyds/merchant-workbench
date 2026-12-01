@@ -86,7 +86,7 @@ function rangeLabel() {
 
 async function call(tool, args) {
   const token = await connection.ensureZzbToken()
-  if (!token) throw new Error(connection.zzbMessage || '请先打开并登录小尊宝。')
+  if (!token) throw new Error(connection.zzbMessage || '请先打开并登录至尊宝。')
   const data = await callZzbTool(tool, args || {}, token)
   if (data?.ok === false) throw new Error(data.message || '调用失败')
   return data
@@ -100,7 +100,7 @@ function now() {
 
 async function load() {
   if (!connection.zzbOnline) {
-    errorText.value = connection.zzbMessage || '小尊宝没有连上。'
+    errorText.value = connection.zzbMessage || '至尊宝没有连上。'
     return
   }
   const shopId = selectedShopIds.value[0]
@@ -133,7 +133,7 @@ async function load() {
 function friendly(error) {
   const msg = error instanceof Error ? error.message : String(error || '')
   if (msg.includes('未知工具')) {
-    return '当前小尊宝客户端版本没有推广统计工具（get_pdd_promotion_report），请使用包含直通车 MCP 的客户端构建（feature/直通车MCP 分支）'
+    return '当前至尊宝客户端版本没有推广统计工具（get_pdd_promotion_report），请使用包含直通车 MCP 的客户端构建（feature/直通车MCP 分支）'
   }
   return msg
 }

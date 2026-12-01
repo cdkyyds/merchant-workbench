@@ -1,8 +1,8 @@
 {
   "name": "super-workbench",
   "private": true,
-  "version": "0.1.9",
-  "description": "超级工作台：电商运营 AI 工作台（小尊宝 MCP / 飞影），客户端版",
+  "version": "0.2.0",
+  "description": "电商商家工作台：电商运营 AI 工作台（至尊宝 MCP / 飞影），客户端版",
   "author": "zzbtool",
   "main": "electron/main.cjs",
   "type": "module",
@@ -89,7 +89,7 @@
       }
     ],
     "releaseInfo": {
-      "releaseNotes": "产品名统一为「电商商家工作台」；飞影接入、任务历史、操作日志与结果图展示同步更新。"
+      "releaseNotes": "产品与界面统一更名为「至尊宝」，同步更新本机客户端识别逻辑。"
     }
   }
 }

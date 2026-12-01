@@ -130,7 +130,7 @@ async function bootstrap() {
   Menu.setApplicationMenu(null)
   createWindow(serverHandle.baseUrl)
   // 窗口还没显示时弹更新框，对话框会挂在隐藏窗口上，用户看不到。
-  // 和小尊宝一样：页面出来之后再检查，有新版本才弹出。
+  // 和至尊宝一样：页面出来之后再检查，有新版本才弹出。
   const opened = mainWindow
   void opened.once('show', () => {
     void checkForUpdate({ manual: false, getWindow: () => mainWindow, log })

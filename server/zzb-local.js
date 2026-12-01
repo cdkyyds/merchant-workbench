@@ -6,26 +6,22 @@ import os from 'node:os'
 import path from 'node:path'
 
 const RELAY_MCP = new URL('https://jingflowapi.zzbtool.com/zzbrelay/agent-relay/mcp')
-const PROCESS_NAMES = ['小尊宝客户端', '至尊宝客户端']
+const PROCESS_NAMES = ['至尊宝客户端']
 
 function prefFiles() {
   const appData = process.env.APPDATA || ''
   return [
     path.join(appData, 'zzb-tool-app', 'agent-relay-prefs.json'),
-    path.join(appData, '小尊宝客户端', 'agent-relay-prefs.json'),
+    path.join(appData, '至尊宝客户端', 'agent-relay-prefs.json'),
   ]
 }
 
 function exeCandidates() {
   const local = process.env.LOCALAPPDATA || ''
   return [
-    'C:\\Program Files\\zzb-tool-app\\小尊宝客户端.exe',
     'C:\\Program Files\\zzb-tool-app\\至尊宝客户端.exe',
-    'C:\\Program Files\\小尊宝客户端\\小尊宝客户端.exe',
     'C:\\Program Files\\至尊宝客户端\\至尊宝客户端.exe',
-    path.join(local, 'Programs', 'zzb-tool-app', '小尊宝客户端.exe'),
     path.join(local, 'Programs', 'zzb-tool-app', '至尊宝客户端.exe'),
-    path.join(local, 'Programs', '小尊宝客户端', '小尊宝客户端.exe'),
     path.join(local, 'Programs', '至尊宝客户端', '至尊宝客户端.exe'),
   ]
 }
@@ -120,7 +116,7 @@ async function findInstalledExe() {
   const paths = []
   const running = await runPowerShell(`
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-Get-CimInstance Win32_Process | Where-Object { $_.Name -in @('小尊宝客户端.exe','至尊宝客户端.exe') } | Select-Object -ExpandProperty ExecutablePath
+Get-CimInstance Win32_Process | Where-Object { $_.Name -in @('至尊宝客户端.exe') } | Select-Object -ExpandProperty ExecutablePath
 `)
   for (const line of running.split(/\r?\n/)) {
     const found = cleanExe(line)
@@ -138,11 +134,10 @@ $roots = @(
   'HKLM:\\Software\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*'
 )
 Get-ItemProperty $roots | Where-Object {
-  $_.DisplayName -match '小尊宝|至尊宝|zzb-tool-app' -or $_.InstallLocation -match '小尊宝|zzb-tool-app'
+  $_.DisplayName -match '至尊宝|zzb-tool-app' -or $_.InstallLocation -match '至尊宝|zzb-tool-app'
 } | ForEach-Object {
   if ($_.DisplayIcon) { $hits.Add([string]$_.DisplayIcon) }
   if ($_.InstallLocation) {
-    $hits.Add((Join-Path $_.InstallLocation '小尊宝客户端.exe'))
     $hits.Add((Join-Path $_.InstallLocation '至尊宝客户端.exe'))
   }
 }
@@ -156,7 +151,7 @@ $dirs = @(
 foreach ($dir in $dirs) {
   if (-not $dir -or -not (Test-Path -LiteralPath $dir)) { continue }
   Get-ChildItem -LiteralPath $dir -Filter *.lnk -Recurse -ErrorAction SilentlyContinue |
-    Where-Object { $_.Name -match '小尊宝|至尊宝' } |
+    Where-Object { $_.Name -match '至尊宝' } |
     ForEach-Object { $hits.Add($shell.CreateShortcut($_.FullName).TargetPath) }
 }
 $hits | Select-Object -Unique
@@ -211,7 +206,7 @@ async function findMcpPort() {
 }
 
 function isZzbRunning() {
-  const command = `if (Get-Process -Name '小尊宝客户端','至尊宝客户端' -ErrorAction SilentlyContinue) { 'yes' } else { 'no' }`
+  const command = `if (Get-Process -Name '至尊宝客户端' -ErrorAction SilentlyContinue) { 'yes' } else { 'no' }`
   return new Promise((resolve) => {
     execFile('powershell.exe', ['-NoProfile', '-Command', command], { windowsHide: true, timeout: 5000 }, (error, stdout) => {
       resolve(!error && String(stdout).includes('yes'))
@@ -290,17 +285,17 @@ export async function readZzbInstallStatus() {
       mcpUrl: record.mcpUrl || (port ? `http://127.0.0.1:${port}/v1/mcp` : ''),
       mcpPort: port || record.mcpPort || 0,
       message: running
-        ? '小尊宝已打开。请在「AI 接入」里打开「允许远程 AI 调用」，然后再回来。'
-        : '还没找到小尊宝的登录信息。',
+        ? '至尊宝已打开。请在「AI 接入」里打开「允许远程 AI 调用」，然后再回来。'
+        : '还没找到至尊宝的登录信息。',
     }
   }
   const result = await callRelayTool(cred.token, 'get_app_status', {})
   const loggedIn = result?.ok === true && Boolean(result.data?.loggedIn)
   let message = ''
   if (!loggedIn) {
-    if (!cred.enabled) message = '请在小尊宝「AI 接入」打开「允许远程 AI 调用」。'
-    else if (result?.ok !== true) message = result?.message || '小尊宝远程没连上。'
-    else message = '小尊宝还没登录。'
+    if (!cred.enabled) message = '请在至尊宝「AI 接入」打开「允许远程 AI 调用」。'
+    else if (result?.ok !== true) message = result?.message || '至尊宝远程没连上。'
+    else message = '至尊宝还没登录。'
   }
   return {
     hasCredential: true,
@@ -317,7 +312,7 @@ export async function readZzbInstallStatus() {
 
 export async function openZzbClient() {
   const exe = await findInstalledExe()
-  if (!exe) return { ok: false, message: '这台电脑没找到已安装的小尊宝客户端。' }
+  if (!exe) return { ok: false, message: '这台电脑没找到已安装的至尊宝客户端。' }
   writeRecord({ exePath: exe, exeRecordedAt: new Date().toISOString() })
   const env = { ...process.env }
   for (const key of ['NODE_ENV', 'VITE_DEV_SERVER_URL', 'VITE_PUBLIC', 'APP_HOME_MODE', 'APP_REMOTE_HOME_URL', 'ELECTRON_RUN_AS_NODE']) {
@@ -332,8 +327,8 @@ export async function openZzbClient() {
     })
     child.unref()
     const record = readRecord()
-    return { ok: true, message: '已打开小尊宝', exePath: exe, mcpUrl: record.mcpUrl || '' }
+    return { ok: true, message: '已打开至尊宝', exePath: exe, mcpUrl: record.mcpUrl || '' }
   } catch {
-    return { ok: false, message: '小尊宝没有打开。请自己点开一次客户端。' }
+    return { ok: false, message: '至尊宝没有打开。请自己点开一次客户端。' }
   }
 }

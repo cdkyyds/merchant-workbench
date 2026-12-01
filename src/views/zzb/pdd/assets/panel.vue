@@ -20,7 +20,7 @@ function onShopChange() {
   if (pickerReady.value) load()
 }
 
-// 汇总卡片：中文名 + 原字段名 + 数值颜色/前缀后缀，取自小尊宝原生 store_assets 顶栏配置
+// 汇总卡片：中文名 + 原字段名 + 数值颜色/前缀后缀，取自至尊宝原生 store_assets 顶栏配置
 const summaryCards = [
   { title: '待签收货款', key: 'notPayOrderAmount', color: '#FF7D00', unit: '￥' },
   { title: '可提现金额', key: 'canUseBalance', color: '#00B42A', unit: '￥' },
@@ -66,7 +66,7 @@ const summaryCardsView = computed(() => {
 
 async function call(tool, args) {
   const token = await connection.ensureZzbToken()
-  if (!token) throw new Error(connection.zzbMessage || '请先打开并登录小尊宝。')
+  if (!token) throw new Error(connection.zzbMessage || '请先打开并登录至尊宝。')
   const data = await callZzbTool(tool, args || {}, token)
   if (data?.ok === false) throw new Error(data.message || '调用失败')
   return data
@@ -80,7 +80,7 @@ function formatNow() {
 
 async function load() {
   if (!connection.zzbOnline) {
-    errorText.value = connection.zzbMessage || '小尊宝没有连上。'
+    errorText.value = connection.zzbMessage || '至尊宝没有连上。'
     return
   }
   // 没有任何可查询店铺时不必调接口（接口会报「有效店铺超过 5 家」或返回空）
@@ -147,7 +147,7 @@ async function goWithdraw(record) {
     const data = await call('open_pdd_shop_backend', { shopId: record.shopId })
     notice.value = data.data?.opened
       ? `已打开「${record.shopName || record.shopId}」的店铺后台，请到收银台提现。`
-      : (data.message || '店铺登录已失效，请在小尊宝客户端重新登录。')
+      : (data.message || '店铺登录已失效，请在至尊宝客户端重新登录。')
   } catch (error) {
     errorText.value = error instanceof Error ? error.message : '没有打开后台'
   }

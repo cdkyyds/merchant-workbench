@@ -46,7 +46,7 @@ const HOP_HEADERS = new Set([
   'accept-encoding',
 ])
 
-/** 复用仓库里给 Vite 用的两份 ESM 工具（本机小尊宝发现 / 飞影上传签名） */
+/** 复用仓库里给 Vite 用的两份 ESM 工具（本机至尊宝发现 / 飞影上传签名） */
 let depsPromise = null
 
 /**
@@ -225,7 +225,7 @@ async function handleZzbBridge(req, res) {
     sendJson(res, 503, {
       ok: false,
       code: 'ZZB_OFFLINE',
-      message: '小尊宝没有开。请先打开并登录小尊宝客户端。',
+      message: '至尊宝没有开。请先打开并登录至尊宝客户端。',
     })
     return
   }

@@ -59,12 +59,12 @@ function pickRange(id) {
 }
 
 function pickBid(id) {
-  bidNote.value = id === 'all' ? '' : '放量投放和控成本投放要在小尊宝原页面切换。这里的查询固定为全部总览。'
+  bidNote.value = id === 'all' ? '' : '放量投放和控成本投放要在至尊宝原页面切换。这里的查询固定为全部总览。'
 }
 
 async function load() {
   if (!connection.zzbOnline) {
-    errorText.value = connection.zzbMessage || '小尊宝没有连上。'
+    errorText.value = connection.zzbMessage || '至尊宝没有连上。'
     payload.value = null
     return
   }

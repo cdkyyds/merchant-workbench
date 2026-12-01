@@ -43,7 +43,7 @@ const groupOptions = computed(() => {
 
 async function call(tool, args) {
   const token = await connection.ensureZzbToken()
-  if (!token) throw new Error(connection.zzbMessage || '请先打开并登录小尊宝。')
+  if (!token) throw new Error(connection.zzbMessage || '请先打开并登录至尊宝。')
   const data = await callZzbTool(tool, args || {}, token)
   if (data?.ok === false) throw new Error(data.message || '调用失败')
   return data
@@ -61,7 +61,7 @@ function argsFromFilters(refresh) {
 
 async function load(refresh = false) {
   if (!connection.zzbOnline) {
-    errorText.value = connection.zzbMessage || '小尊宝没有连上。'
+    errorText.value = connection.zzbMessage || '至尊宝没有连上。'
     return
   }
   loading.value = true
@@ -161,7 +161,7 @@ async function openBackend(row) {
     const online = isOnline(row)
     notice.value = data.data?.opened
       ? `已打开「${row.shopName || row.shopId}」的${online ? '店铺后台' : '重新登录窗口'}。`
-      : (data.message || '店铺登录已失效，请在小尊宝客户端里重新登录。')
+      : (data.message || '店铺登录已失效，请在至尊宝客户端里重新登录。')
     if (data.data?.needsRelogin && data.data?.loginUrl) notice.value = `${row.shopName || row.shopId} 登录已失效，登录页：${data.data.loginUrl}`
   } catch (error) {
     errorText.value = error instanceof Error ? error.message : '没有打开后台'
@@ -220,19 +220,19 @@ watch(() => connection.zzbOnline, (online) => {
           <div class="handler_left">
             <div class="select_num_box">已勾选<span class="sel_num">{{ selected.length || 0 }}</span>项</div>
             <a-space :size="12">
-              <a-tooltip title="当前 MCP 未提供批量订购，请在小尊宝客户端操作">
+              <a-tooltip title="当前 MCP 未提供批量订购，请在至尊宝客户端操作">
                 <a-button type="link" disabled>
                   <template #icon><span class="icon-a-zu1409712 btnIcon" /></template>
                   批量订购
                 </a-button>
               </a-tooltip>
-              <a-tooltip title="当前 MCP 未提供加入分组，请在小尊宝客户端操作">
+              <a-tooltip title="当前 MCP 未提供加入分组，请在至尊宝客户端操作">
                 <a-button type="link" disabled>
                   <template #icon><span class="icon-run-in btnIcon" /></template>
                   加入分组
                 </a-button>
               </a-tooltip>
-              <a-tooltip title="当前 MCP 未提供删除店铺，请在小尊宝客户端操作">
+              <a-tooltip title="当前 MCP 未提供删除店铺，请在至尊宝客户端操作">
                 <a-button type="link" danger disabled>
                   <template #icon><span class="icon-shanchu btnIcon" /></template>
                   批量删除
@@ -243,7 +243,7 @@ watch(() => connection.zzbOnline, (online) => {
           </div>
           <a-space class="handler_right" :size="8">
             <ZzbRefresh :update-time="updatedAt" :disabled="loading" @click="refresh" />
-            <a-tooltip title="当前 MCP 未提供工作台导入与添加店铺，请在小尊宝客户端操作">
+            <a-tooltip title="当前 MCP 未提供工作台导入与添加店铺，请在至尊宝客户端操作">
               <a-button disabled>添加店铺</a-button>
             </a-tooltip>
           </a-space>
@@ -324,7 +324,7 @@ watch(() => connection.zzbOnline, (online) => {
                   <a-button type="link" :disabled="loading" @click="openBackend(row)">
                     {{ isOnline(row) ? '打开后台' : '登录' }}
                   </a-button>
-                  <a-tooltip title="当前 MCP 未提供删除店铺，请在小尊宝客户端操作">
+                  <a-tooltip title="当前 MCP 未提供删除店铺，请在至尊宝客户端操作">
                     <a-button type="link" danger disabled>删除</a-button>
                   </a-tooltip>
                 </a-space>

@@ -80,14 +80,14 @@ export function useFeatureRun(getFeature) {
       if (!(await connection.ensureZzbToken())) return
       const args = payload()
       if (feature.value.write) args.confirmed = true
-      statusText.value = '正在调用小尊宝'
+      statusText.value = '正在调用至尊宝'
       const data = await callZzbTool(feature.value.tool, args, connection.zzbToken.trim())
       if (data.code === 'ZZB_OFFLINE' || data.code === 'NOT_LOGGED_IN' || data.code === 'RENDERER_NOT_READY') {
         connection.zzbOnline = false
         connection.openConnect('zzb', { why: '至尊宝没有连上，或主窗口还没就绪' })
         return
       } else if (data.code === 'NOT_READY') {
-        reportError('这个功能已放进工作台，客户端页面逻辑还没接上。更新小尊宝后再用。')
+        reportError('这个功能已放进工作台，客户端页面逻辑还没接上。更新至尊宝后再用。')
       } else if (data.ok === false) {
         reportError(data.message || '调用失败')
       }

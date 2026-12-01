@@ -5,7 +5,7 @@ const { execFileSync } = require('node:child_process')
 /**
  * 上传已打包的安装包和 latest.yml 到 TOS。
  * 用法：node scripts/publish-app.cjs [tos://bucket/prefix/]
- * 默认放到测试桶里、和小尊宝 zzbtoolapp、飞影 fyToolApp 同级的 workbench 前缀。
+ * 默认放到测试桶里、和至尊宝 zzbtoolapp、飞影 fyToolApp 同级的 workbench 前缀。
  */
 const pkg = require('../package.json')
 const root = path.join(__dirname, '..')

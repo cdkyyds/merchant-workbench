@@ -28,9 +28,9 @@ const {
     <header class="zzb-head">
       <div>
         <h2>{{ feature.title }}</h2>
-        <p>{{ feature.note || (feature.ready ? '查询当前登录的小尊宝客户端' : '菜单已放入工作台，页面逻辑还未接入') }}</p>
+        <p>{{ feature.note || (feature.ready ? '查询当前登录的至尊宝客户端' : '菜单已放入工作台，页面逻辑还未接入') }}</p>
       </div>
-      <p v-if="!connection.zzbOnline" class="warn">请先打开并登录小尊宝</p>
+      <p v-if="!connection.zzbOnline" class="warn">请先打开并登录至尊宝</p>
     </header>
     <form class="zzb-bar" @submit.prevent="run">
       <ErrorSummary ref="errorBox" :message="errorText" />

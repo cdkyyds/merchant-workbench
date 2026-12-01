@@ -74,7 +74,7 @@ async function postRelay(token, method, params) {
   })
   const data = await response.json().catch(() => ({}))
   if (!response.ok) {
-    return { ok: false, code: data.code || 'ZZB_OFFLINE', message: data.message || '远程中继连不上。请确认小尊宝已登录，并且「允许远程 AI 调用」开着。' }
+    return { ok: false, code: data.code || 'ZZB_OFFLINE', message: data.message || '远程中继连不上。请确认至尊宝已登录，并且「允许远程 AI 调用」开着。' }
   }
   if (data.error) {
     return { ok: false, code: 'RELAY_ERROR', message: data.error.message || '远程调用失败' }
@@ -109,7 +109,7 @@ export async function zzbRelayReady() {
     configured: true,
     online: true,
     ready: loggedIn,
-    message: loggedIn ? '' : '小尊宝远程已通，但客户端还没登录。',
+    message: loggedIn ? '' : '至尊宝远程已通，但客户端还没登录。',
   }
 }
 
@@ -172,7 +172,7 @@ async function callZzbToolNow(name, args, token) {
     return { ok: false, code: 'ZZB_OFFLINE', message: data.message }
   }
   if (response.status === 401) {
-    return { ok: false, code: data.code || 'UNAUTHORIZED', message: data.message || '会员 Token 不正确，或小尊宝还没登录' }
+    return { ok: false, code: data.code || 'UNAUTHORIZED', message: data.message || '会员 Token 不正确，或至尊宝还没登录' }
   }
   return data
 }

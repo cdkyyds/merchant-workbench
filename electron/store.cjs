@@ -4,7 +4,7 @@ const { app, safeStorage, shell } = require('electron')
 
 /**
  * 客户端固定数据目录（userData/data）：
- *   state.json            模型配置 + 飞影/小尊宝/晓风 token（逐项加密）
+ *   state.json            模型配置 + 飞影/至尊宝/晓风 token（逐项加密）
  *   logs/ops.json         操作日志，只留 30 天、最多 500 条
  *   logs/client/*.log     客户端运行日志，按天一个文件，只留 30 天
  *

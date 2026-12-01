@@ -1,5 +1,5 @@
 <script setup>
-// 拼多多「店铺选择」：还原小尊宝客户端左侧店铺面板（搜索 / 全选 / 店铺勾选 / 生效状态），
+// 拼多多「店铺选择」：还原至尊宝客户端左侧店铺面板（搜索 / 全选 / 店铺勾选 / 生效状态），
 // 额外限制单次最多勾选 5 家（对应 get_pdd_store_assets、get_pdd_shop_statistics 的 shopIds 上限）。
 import { computed, ref, watch } from 'vue'
 import { message } from 'ant-design-vue'
@@ -127,7 +127,7 @@ function restoreSelection() {
 
 async function load(refreshLogin = false) {
   if (!connection.zzbOnline) {
-    errorText.value = connection.zzbMessage || '小尊宝没有连上。'
+    errorText.value = connection.zzbMessage || '至尊宝没有连上。'
     shops.value = []
     emit('ready', [])
     return
@@ -136,7 +136,7 @@ async function load(refreshLogin = false) {
   errorText.value = ''
   try {
     const token = await connection.ensureZzbToken()
-    if (!token) throw new Error(connection.zzbMessage || '请先打开并登录小尊宝。')
+    if (!token) throw new Error(connection.zzbMessage || '请先打开并登录至尊宝。')
     const data = await callZzbTool('list_pdd_shops_detail', refreshLogin ? { refreshLogin: true } : {}, token)
     if (data?.ok === false) throw new Error(data.message || '读取店铺失败')
     shops.value = Array.isArray(data.data?.rows) ? data.data.rows : []
@@ -159,7 +159,7 @@ function toggleAll() {
   }
   const pool = selectableIds.value
   if (!pool.length) {
-    message.warning('没有在线店铺可勾选，请先在小尊宝客户端登录店铺')
+    message.warning('没有在线店铺可勾选，请先在至尊宝客户端登录店铺')
     return
   }
   if (pool.length > props.max) message.info(`单次最多查询 ${props.max} 家店铺，已按顺序勾选前 ${props.max} 家`)
@@ -190,7 +190,7 @@ watch(
     if (online) load()
     else {
       shops.value = []
-      errorText.value = connection.zzbMessage || '小尊宝没有连上。'
+      errorText.value = connection.zzbMessage || '至尊宝没有连上。'
       emit('ready', [])
     }
   },
@@ -208,7 +208,7 @@ defineExpose({ load, selected, getShops })
   <aside class="zzb_shop_picker">
     <div class="picker_head">
       <span class="title">店铺选择</span>
-      <a-tooltip title="小尊宝未提供通过工作台新增店铺的 MCP 能力，请在小尊宝客户端左侧「店铺选择 → 新店铺登录」里登录新店铺">
+      <a-tooltip title="至尊宝未提供通过工作台新增店铺的 MCP 能力，请在至尊宝客户端左侧「店铺选择 → 新店铺登录」里登录新店铺">
         <span class="text_btn disabled_like">新店铺登录</span>
       </a-tooltip>
     </div>
@@ -267,7 +267,7 @@ defineExpose({ load, selected, getShops })
           </div>
         </div>
         <div v-if="!visibleShops.length" class="emptyTip">
-          {{ shops.length ? '没有匹配的店铺' : '暂无店铺，请先在小尊宝客户端登录拼多多店铺' }}
+          {{ shops.length ? '没有匹配的店铺' : '暂无店铺，请先在至尊宝客户端登录拼多多店铺' }}
         </div>
       </div>
     </a-spin>

@@ -30,7 +30,7 @@ function resetPreview() {
 function failMessage(data) {
   if (data.code === 'ZZB_OFFLINE' || data.code === 'NOT_LOGGED_IN' || data.code === 'RENDERER_NOT_READY') {
     connection.zzbOnline = false
-    return '小尊宝没有开，或主窗口还没就绪。请打开并登录小尊宝。'
+    return '至尊宝没有开，或主窗口还没就绪。请打开并登录至尊宝。'
   }
   return data.message || '调用失败'
 }
@@ -63,11 +63,11 @@ async function callRedeem(action) {
     return
   }
   if (!connection.zzbOnline) {
-    errorText.value = '小尊宝没有开。请先打开并登录小尊宝。'
+    errorText.value = '至尊宝没有开。请先打开并登录至尊宝。'
     return
   }
   if (!(await connection.ensureZzbToken())) {
-    errorText.value = '请先打开并登录小尊宝，工作台会自动读取会员 Token。'
+    errorText.value = '请先打开并登录至尊宝，工作台会自动读取会员 Token。'
     return
   }
   busy.value = true

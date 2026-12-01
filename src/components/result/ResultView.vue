@@ -68,10 +68,10 @@ const notices = computed(() => {
   const data = body.value
   const lines = []
   for (const row of data.invalidPackList || []) {
-    lines.push(`${shopName(row)} 的功能包已失效，这项数据暂时查不了。请先在小尊宝订购功能包。`)
+    lines.push(`${shopName(row)} 的功能包已失效，这项数据暂时查不了。请先在至尊宝订购功能包。`)
   }
   for (const row of data.loginOutList || []) {
-    lines.push(`${shopName(row)} 的登录已失效，请先在小尊宝重新登录这家店。`)
+    lines.push(`${shopName(row)} 的登录已失效，请先在至尊宝重新登录这家店。`)
   }
   return lines
 })

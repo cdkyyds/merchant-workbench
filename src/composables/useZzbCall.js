@@ -11,7 +11,7 @@ export function useZzbCall() {
     errorText.value = ''
     const token = await connection.ensureZzbToken()
     if (!token) {
-      errorText.value = connection.zzbMessage || '请先打开并登录小尊宝。'
+      errorText.value = connection.zzbMessage || '请先打开并登录至尊宝。'
       return null
     }
     loading.value = true

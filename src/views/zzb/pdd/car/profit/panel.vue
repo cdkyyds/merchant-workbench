@@ -53,14 +53,14 @@ async function calc() {
     return
   }
   if (!connection.zzbOnline) {
-    errorText.value = connection.zzbMessage || '小尊宝没有连上。'
+    errorText.value = connection.zzbMessage || '至尊宝没有连上。'
     return
   }
   loading.value = true
   errorText.value = ''
   try {
     const token = await connection.ensureZzbToken()
-    if (!token) throw new Error(connection.zzbMessage || '请先打开并登录小尊宝。')
+    if (!token) throw new Error(connection.zzbMessage || '请先打开并登录至尊宝。')
     const args = { cost: Number(form.cost), sales: Number(form.sales) }
     if (form.shippingInsurance != null) args.shippingInsurance = Number(form.shippingInsurance)
     if (form.returnRate != null) args.returnRate = Number(form.returnRate)
@@ -72,7 +72,7 @@ async function calc() {
   } catch (error) {
     const msg = error instanceof Error ? error.message : String(error || '')
     errorText.value = msg.includes('未知工具')
-      ? '当前小尊宝客户端版本没有盈亏计算工具（calc_pdd_profit_and_loss），请使用包含直通车 MCP 的客户端构建（feature/直通车MCP 分支）'
+      ? '当前至尊宝客户端版本没有盈亏计算工具（calc_pdd_profit_and_loss），请使用包含直通车 MCP 的客户端构建（feature/直通车MCP 分支）'
       : msg || '计算失败'
   } finally {
     loading.value = false

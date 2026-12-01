@@ -57,7 +57,7 @@ function findRecent(featureTitle, title) {
 
 /**
  * 人工操作统一记账：一次操作 = 一条日志，running → success/failed。
- * 覆盖飞影生成/上传/帮写、小尊宝工具调用、接入保存等。
+ * 覆盖飞影生成/上传/帮写、至尊宝工具调用、接入保存等。
  */
 export async function loggedAction({ title, actionType = 'query', featureTitle, tool }, run) {
   if (suppressed > 0) return run()

@@ -120,11 +120,11 @@ async function saveZzb() {
     await connection.pullSessions()
     if (!zzbReady.value) {
       errorText.value = connection.zzbMessage || '至尊宝还没连上，请确认客户端已登录并允许远程调用'
-      logOutcome({ title: '保存小尊宝凭证', featureTitle: '接入配置' }, false, errorText.value)
+      logOutcome({ title: '保存至尊宝凭证', featureTitle: '接入配置' }, false, errorText.value)
       return
     }
     notice.value = '至尊宝 skill 已接入'
-    logOutcome({ title: '保存小尊宝凭证', featureTitle: '接入配置' }, true, '至尊宝 skill 已接入')
+    logOutcome({ title: '保存至尊宝凭证', featureTitle: '接入配置' }, true, '至尊宝 skill 已接入')
     message.success('至尊宝 skill 已接入')
     await afterSuccess()
   } finally {
