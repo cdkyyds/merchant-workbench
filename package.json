@@ -1,7 +1,7 @@
 {
   "name": "super-workbench",
   "private": true,
-  "version": "0.1.8",
+  "version": "0.1.9",
   "description": "超级工作台：电商运营 AI 工作台（小尊宝 MCP / 飞影），客户端版",
   "author": "zzbtool",
   "main": "electron/main.cjs",
@@ -34,7 +34,7 @@
   },
   "build": {
     "appId": "com.zzbtool.superworkbench",
-    "productName": "超级工作台",
+    "productName": "电商商家工作台",
     "icon": "electron/assets/icon.png",
     "directories": {
       "output": "release"
@@ -79,7 +79,7 @@
       "deleteAppDataOnUninstall": false,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "超级工作台",
+      "shortcutName": "电商商家工作台",
       "runAfterFinish": true
     },
     "publish": [
@@ -89,7 +89,7 @@
       }
     ],
     "releaseInfo": {
-      "releaseNotes": "飞影接入改为「复制 MCP」配置直连；生成历史接入服务端记录；操作日志覆盖人工与 AI 操作；结果图按比例完整展示。"
+      "releaseNotes": "产品名统一为「电商商家工作台」；飞影接入、任务历史、操作日志与结果图展示同步更新。"
     }
   }
 }

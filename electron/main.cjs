@@ -60,7 +60,7 @@ function createWindow(baseUrl) {
     height: 900,
     minWidth: 1100,
     minHeight: 720,
-    title: '超级工作台',
+    title: '电商商家工作台',
     icon: windowIcon(),
     backgroundColor: '#ffffff',
     autoHideMenuBar: true,
@@ -137,7 +137,7 @@ async function bootstrap() {
   })
 }
 
-if (process.platform === 'win32') app.setAppUserModelId('超级工作台')
+if (process.platform === 'win32') app.setAppUserModelId('电商商家工作台')
 
 if (!app.requestSingleInstanceLock()) {
   app.quit()

@@ -71,7 +71,7 @@ onBeforeUnmount(() => {
             <rect x="15.6" y="8.6" width="2.2" height="9" rx="1" fill="#fff" />
           </svg>
         </span>
-        <h1>超级工作台</h1>
+        <h1>电商商家工作台</h1>
       </div>
       <div class="top-actions">
         <p class="pill" :class="connection.zzbOnline ? 'on' : 'off'">
