@@ -15,7 +15,7 @@
     "electron:dev": "node scripts/launch-electron.cjs . --dev",
     "win": "vite build && node node_modules/electron-builder/cli.js --win --x64 && node scripts/clean-release.cjs",
     "win:publish": "vite build && node node_modules/electron-builder/cli.js --win --x64 --publish always && node scripts/clean-release.cjs",
-    "tos:web": "vite build && tosutil cp ./dist tos://webtest2/workbench -r -flat",
+    "tos:web": "vite build && node scripts/publish-web.cjs",
     "tos:app": "node scripts/publish-app.cjs"
   },
   "dependencies": {

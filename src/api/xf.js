@@ -46,11 +46,62 @@ export async function createXfAuthLink() {
   return { url, state }
 }
 
-export async function waitXfAuth(state) {
-  const response = await fetch(`/xf-dy/wait?state=${encodeURIComponent(state)}`)
+export async function waitXfAuth(state, signal) {
+  const response = await fetch(`/xf-dy/wait?state=${encodeURIComponent(state)}`, { signal })
   const data = await response.json().catch(() => ({}))
   if (!response.ok || !data?.token) throw new Error(data?.msg || '还没有拿到晓风 token')
   return data
+}
+
+/** 从粘贴内容里取 ApiKey：晓风网页「商品优化 Skills」里复制的那串 shop-xxx */
+export function parseXfApiKey(text) {
+  const raw = String(text || '').trim()
+  const matched = raw.match(/\bshop-[0-9a-z]{16,}\b/i)
+  return matched ? matched[0] : ''
+}
+
+/** 用 ApiKey 反查店铺信息（晓风网页直接发的身份凭证，本身就是请求头的 token） */
+export async function resolveXfShopByApiKey(apiKey) {
+  const key = String(apiKey || '').trim()
+  if (!key) throw new Error('没有拿到 ApiKey')
+  const data = await xfFetch('/mall/listV2?page=1&size=100', { token: key })
+  const rows = data?.result?.Datas || data?.result?.Data || []
+  const row = rows.find((item) => String(item?.token || '').trim() === key) || null
+  return {
+    token: key,
+    shopId: String(row?.shop_id || row?.id || ''),
+    shopName: row?.shop_name || '',
+    authorizeCode: row?.authorize_code || '',
+    expire: String(row?.app_expires_in || '').replace(/\s*\([^)]*\)\s*$/, ''),
+    appType: row?.app_type_val || '',
+  }
+}
+
+/** 从用户粘贴的内容里取 loginCode：支持整条回调链接，也支持只贴 code */
+export function parseXfAuthCode(text) {
+  const raw = String(text || '').trim()
+  if (!raw) return ''
+  const fromUrl = raw.match(/[?&]loginCode=([A-Za-z0-9_-]+)/i) || raw.match(/loginCode["'\s:=]+([A-Za-z0-9_-]+)/i)
+  if (fromUrl) return fromUrl[1]
+  if (/^[A-Za-z0-9_-]{8,}$/.test(raw)) return raw
+  return ''
+}
+
+/** 用授权回调里的 loginCode 换店铺 token（POST /login）。手动粘贴授权结果时走这里。 */
+export async function exchangeXfLoginCode(loginCode) {
+  const code = String(loginCode || '').trim()
+  if (!code) throw new Error('没有拿到 loginCode')
+  const data = await xfFetch('/login', { method: 'POST', body: { loginCode: code } })
+  const user = data?.result?.user || data?.result?.User || null
+  if (!user?.token) throw new Error(data?.msg || 'loginCode 换不到店铺 token，可能已经过期')
+  return {
+    token: String(user.token),
+    shopId: String(user.shop_id ?? user.shopId ?? ''),
+    shopName: user.shop_name || user.shopName || '',
+    authorizeCode: user.authorize_code || user.authorizeCode || '',
+    expire: String(user.app_expire_time || user.appExpireTime || '').replace(/\s*\([^)]*\)\s*$/, ''),
+    appType: user.app_type_val || user.appTypeVal || '',
+  }
 }
 
 export async function xfTokenWorks(token) {

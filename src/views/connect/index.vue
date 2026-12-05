@@ -3,7 +3,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
 import { ensureFyMcpLogin, fyMcpAuthStatus, readFyAccount, saveFyAccount, saveFyMcpUrl, saveFyToken } from '@/api/fy.js'
-import { createXfAuthLink, readXfShop, saveXfShop, waitXfAuth, xfTokenWorks } from '@/api/xf.js'
+import { createXfAuthLink, exchangeXfLoginCode, parseXfApiKey, parseXfAuthCode, readXfShop, resolveXfShopByApiKey, saveXfShop, waitXfAuth, xfTokenWorks } from '@/api/xf.js'
 import { parseZzbRelayInput, readZzbRelay, zzbUsesLocal } from '@/api/zzb.js'
 import { useConnectionStore } from '@/store/connection.js'
 import { logOutcome } from '@/store/actionLog.js'
@@ -45,7 +45,11 @@ const xf = reactive({
   shop: readXfShop(),
   link: '',
   waiting: false,
+  mode: 'auto',
+  paste: '',
+  exchanging: false,
 })
+let xfAbort = null
 
 const redirect = computed(() => {
   const value = typeof route.query.redirect === 'string' ? route.query.redirect : ''
@@ -245,8 +249,9 @@ async function startXfAuth() {
     const created = await createXfAuthLink()
     xf.link = created.url
     window.open(created.url, '_blank', 'noopener')
-    notice.value = '请在打开的页面登录抖店并确认授权。完成后这里会自动保存。'
-    const shop = await waitXfAuth(created.state)
+    notice.value = '已打开授权页：登录抖店，点「确认授权」。完成后回到这里，店铺会自动出现。'
+    xfAbort = new AbortController()
+    const shop = await waitXfAuth(created.state, xfAbort.signal)
     const works = await xfTokenWorks(shop.token)
     if (!works) {
       errorText.value = '拿到了 token，但晓风接口没有认'
@@ -257,10 +262,59 @@ async function startXfAuth() {
     logOutcome({ title: '晓风店铺授权', featureTitle: '接入配置' }, true, `${shop.shopName || '店铺'} 已接入`)
     message.success('晓风 skill 已接入')
   } catch (error) {
-    errorText.value = error.message || '没有拿到晓风 token'
-    logOutcome({ title: '晓风店铺授权', featureTitle: '接入配置' }, false, errorText.value)
+    // 手动粘贴先成功时会主动中断自动等待，这里不算失败
+    if (error?.name === 'AbortError') return
+    errorText.value = '这次没收到授权结果。可以再点一次「去授权」，或改用「手动授权」粘贴网址。'
+    logOutcome({ title: '晓风店铺授权', featureTitle: '接入配置' }, false, error?.message || '没有收到授权结果')
   } finally {
+    xfAbort = null
     xf.waiting = false
+  }
+}
+
+async function exchangeXfCode() {
+  errorText.value = ''
+  notice.value = ''
+  const apiKey = parseXfApiKey(xf.paste)
+  const code = apiKey ? '' : parseXfAuthCode(xf.paste)
+  if (!apiKey && !code) {
+    errorText.value = '没找到 ApiKey。请在晓风网页里点「商品优化 Skills」→「复制」，把 shop- 开头的那串粘贴过来。'
+    return
+  }
+  xf.exchanging = true
+  try {
+    let shop = null
+    if (apiKey) {
+      const works = await xfTokenWorks(apiKey)
+      if (!works) {
+        errorText.value = '这个 ApiKey 晓风没有认，可能没复制完整或已经失效，请重新复制一次。'
+        return
+      }
+      shop = await resolveXfShopByApiKey(apiKey)
+    } else {
+      shop = await exchangeXfLoginCode(code)
+      const works = await xfTokenWorks(shop.token)
+      if (!works) {
+        errorText.value = '这个店铺现在还不能用（授权可能没成功或已到期），请重新点「去授权」再试一次。'
+        return
+      }
+    }
+    xfAbort?.abort()
+    xfAbort = null
+    xf.waiting = false
+    rememberXf(shop)
+    xf.paste = ''
+    notice.value = `${shop.shopName || '店铺'} 已接入`
+    logOutcome({ title: '晓风店铺授权（手动粘贴）', featureTitle: '接入配置' }, true, `${shop.shopName || '店铺'} 已接入`)
+    message.success('晓风 skill 已接入')
+  } catch (error) {
+    const msg = String(error?.message || '')
+    errorText.value = /授权信息|过期|无效|失效/.test(msg)
+      ? '这个凭证已经失效了，请回晓风网页重新复制一次 ApiKey。'
+      : (msg || '接入失败，请重试')
+    logOutcome({ title: '晓风店铺授权（手动粘贴）', featureTitle: '接入配置' }, false, msg || '接入失败')
+  } finally {
+    xf.exchanging = false
   }
 }
 
@@ -372,22 +426,47 @@ async function testFy() {
             <h2>晓风 skill</h2>
             <a-tag :color="xf.shop ? 'green' : 'orange'">{{ xf.shop ? '已接入' : '未接入' }}</a-tag>
           </div>
-          <p class="panel-tip">点一次就会生成授权链接并打开。你只需要登录抖店并确认授权，店铺 token 会自动保存到本机。</p>
+          <p class="panel-tip">选一种方式完成授权，成功后店铺会出现在这里。</p>
           <a-alert v-if="errorText" type="error" show-icon :message="errorText" class="connect-alert" />
           <a-alert v-if="notice" type="success" show-icon :message="notice" class="connect-alert" />
-          <div v-if="xf.shop" class="fy-account">
-            {{ xf.shop.shopName || '已授权店铺' }}
-            <span v-if="xf.shop.shopId"> · {{ xf.shop.shopId }}</span>
-            <span v-if="xf.shop.appType"> · {{ xf.shop.appType }}</span>
-            <span v-if="xf.shop.expire"> · 到期 {{ xf.shop.expire }}</span>
+          <div v-if="xf.shop" class="fy-account xf-shop">
+            <span>
+              {{ xf.shop.shopName || '已授权店铺' }}
+              <span v-if="xf.shop.shopId"> · {{ xf.shop.shopId }}</span>
+              <span v-if="xf.shop.appType"> · {{ xf.shop.appType }}</span>
+              <span v-if="xf.shop.expire"> · 到期 {{ xf.shop.expire }}</span>
+            </span>
+            <a-button type="link" size="small" :disabled="xf.waiting" @click="clearXf">清除</a-button>
           </div>
-          <div class="panel-actions">
-            <a-button type="primary" :loading="xf.waiting" @click="startXfAuth">获取授权链接</a-button>
-            <a-button v-if="xf.shop" :disabled="xf.waiting" @click="clearXf">清除</a-button>
-          </div>
-          <div v-if="xf.link" class="xf-link">
-            <a :href="xf.link" target="_blank" rel="noreferrer">{{ xf.link }}</a>
-          </div>
+
+          <a-radio-group v-model:value="xf.mode" button-style="solid" class="xf-mode">
+            <a-radio-button value="auto">自动授权</a-radio-button>
+            <a-radio-button value="manual">手动授权</a-radio-button>
+          </a-radio-group>
+
+          <template v-if="xf.mode === 'auto'">
+            <p class="xf-step">点「去授权」→ 登录抖店 → 点「确认授权」，完成后会自动保存。</p>
+            <div class="panel-actions">
+              <a-button type="primary" :loading="xf.waiting" @click="startXfAuth">{{ xf.waiting ? '等待授权…' : '去授权' }}</a-button>
+            </div>
+            <div v-if="xf.link" class="xf-link">
+              授权页没打开？<a :href="xf.link" target="_blank" rel="noreferrer">点这里重新打开</a>
+            </div>
+          </template>
+
+          <template v-else>
+            <p class="xf-step">在晓风网页右上角点「商品优化 Skills」，再点「复制」拿到 ApiKey，粘贴到下面。</p>
+            <a-textarea
+              v-model:value="xf.paste"
+              :rows="2"
+              class="xf-paste"
+              spellcheck="false"
+              placeholder="粘贴 ApiKey（shop- 开头）"
+            />
+            <div class="panel-actions">
+              <a-button type="primary" :loading="xf.exchanging" @click="exchangeXfCode">确认接入</a-button>
+            </div>
+          </template>
         </template>
 
         <template v-else>
@@ -453,6 +532,10 @@ async function testFy() {
 .local-mode p { margin: 0 0 10px; }
 .panel-actions { display: flex; gap: 10px; margin-top: 18px; }
 .fy-account { margin-top: 8px; color: #1d2129; font-size: 13px; }
-.xf-link { margin-top: 12px; word-break: break-all; }
+.xf-link { margin-top: 12px; word-break: break-all; font-size: 13px; color: #86909c; }
 .xf-link a { color: #3244df; }
+.xf-shop { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.xf-mode { margin: 4px 0 14px; }
+.xf-step { margin: 0 0 14px; color: #4e5969; font-size: 13px; line-height: 1.7; }
+.xf-paste { margin-bottom: 12px; }
 </style>
